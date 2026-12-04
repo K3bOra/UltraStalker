@@ -1494,7 +1494,8 @@
     const LANG = tmdbLang();
     const key = type + "|" + LANG + "|" + tmdbNorm(title) + "|" + (year || "");
     const hit = tmdbCache()[key];
-    if (hit && Date.now() - hit.t < 14 * 864e5) return Promise.resolve(hit.v);
+    const needsCastIds = hit?.v?.cast?.some((person) => person.id === undefined);
+    if (hit && Date.now() - hit.t < 14 * 864e5 && !needsCastIds) return Promise.resolve(hit.v);
     if (TMDB_PENDING.has(key)) return TMDB_PENDING.get(key);
     const job = (async () => {
       let best = null;
@@ -1553,10 +1554,11 @@
             tagline: str(d.tagline),
             seasons: d.number_of_seasons || 0,
             seasonsList: (d.seasons || []).map((x) => ({ n: x.season_number, poster: x.poster_path ? TMDB_IMG + "w342" + x.poster_path : "", name: str(x.name), eps: x.episode_count || 0, year: yearOf(x.air_date) })),
-            cast: ((d.credits || {}).cast || []).slice(0, 14).map((c) => ({ name: c.name, role: c.character || "", photo: c.profile_path ? TMDB_IMG + "w185" + c.profile_path : "" })),
+            cast: ((d.credits || {}).cast || []).slice(0, 14).map((c) => ({ id: Number(c.id) || 0, name: c.name, role: c.character || "", photo: c.profile_path ? TMDB_IMG + "w185" + c.profile_path : "" })),
           };
         }
       }
+      if (!out && needsCastIds) return hit.v;
       tmdbRemember(key, out);
       return out;
     })().finally(() => TMDB_PENDING.delete(key));

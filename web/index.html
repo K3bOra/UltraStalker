@@ -1626,7 +1626,7 @@ body.app :is(#movieStage,#seasonsStage) .detail-actions:is(#movieHeroActions,#se
 .trailer-frame iframe{display:block;width:100%;aspect-ratio:16/9;min-height:200px;border:0;background:#000}
 .trailer-dialog footer{display:flex;justify-content:center;padding:8px 12px}
 </style>
-<link rel="stylesheet" href="fonts.css?v=35"><link rel="stylesheet" href="theme.css?v=36"><link rel="stylesheet" href="desktop.css?v=36"><script src="coi.js?v=35"></script><script src="i18n.js?v=35"></script><script src="config.js?v=35"></script><script src="hash.js?v=35"></script><script src="engine.js?v=38"></script><script src="player.js?v=41"></script><script src="desktop.js?v=37"></script>
+<link rel="stylesheet" href="fonts.css?v=35"><link rel="stylesheet" href="theme.css?v=36"><link rel="stylesheet" href="desktop.css?v=36"><link rel="stylesheet" href="person.css?v=1"><script src="coi.js?v=35"></script><script src="i18n.js?v=35"></script><script src="config.js?v=35"></script><script src="hash.js?v=35"></script><script src="engine.js?v=39"></script><script src="player.js?v=41"></script><script src="desktop.js?v=38"></script>
 <script defer src="trailer.js?v=1"></script>
 </head>
 <body class="web-premium web-browse-premium">
@@ -1731,6 +1731,42 @@ body.app :is(#movieStage,#seasonsStage) .detail-actions:is(#movieHeroActions,#se
         </div>
         <div class="items" id="browseEpisodes"><div class="empty">Choose a season.</div></div>
       </section>
+      <section class="person-stage hidden" id="personStage" aria-labelledby="personName">
+        <button class="mini-back" type="button" id="personBack">‹ Back to title</button>
+        <div class="person-profile">
+          <div class="person-portrait" id="personPortrait" aria-hidden="true"></div>
+          <div>
+            <h2 id="personName" tabindex="-1" dir="auto"></h2>
+            <p class="person-facts" id="personFacts" dir="auto"></p>
+            <p id="personSummary" dir="auto"></p>
+          </div>
+        </div>
+        <div class="person-status" id="personStatus" aria-live="polite"></div>
+        <div id="personFilmography" hidden>
+          <div class="person-header">
+            <h3>Acting credits</h3>
+            <div class="person-filters" id="personFilters" role="group" aria-label="Filter acting credits">
+              <button type="button" data-filter="all" aria-pressed="true">All</button>
+              <button type="button" data-filter="movie" aria-pressed="false">Movies</button>
+              <button type="button" data-filter="tv" aria-pressed="false">Series</button>
+            </div>
+          </div>
+          <div class="person-credits" id="personCredits"></div>
+          <button class="mini-back person-more" type="button" id="personMore" hidden>Show more</button>
+          <footer class="person-attribution" aria-label="Credits">
+            <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer"><img src="tmdb-logo.svg" alt="TMDB"></a>
+            <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+          </footer>
+        </div>
+        <dialog class="person-search-confirm" id="personSearchConfirm" aria-labelledby="personSearchHeading" aria-describedby="personSearchPrompt">
+          <h2 id="personSearchHeading">Search this title?</h2>
+          <p id="personSearchPrompt">Search the current source for <strong id="personSearchWork" dir="auto"></strong>?</p>
+          <form method="dialog">
+            <button class="mini-back" value="cancel" autofocus>Cancel</button>
+            <button class="person-search-action" value="search">Search</button>
+          </form>
+        </dialog>
+      </section>
       <section class="utility-stage hidden" id="searchStage">
         <div class="items-head">
           <div><button type="button" class="mini-back" id="backSearch">‹ Browse</button><div class="utility-kicker">Selected source search</div><h3 id="searchTitle">Search</h3><p id="searchSub">Movies and Series from the selected source only</p></div>
@@ -1780,6 +1816,7 @@ body.app :is(#movieStage,#seasonsStage) .detail-actions:is(#movieHeroActions,#se
   <div class="trailer-frame"></div>
   <footer><a target="_blank" rel="noopener">Watch on YouTube</a></footer>
 </dialog>
+<script src="person.js?v=1"></script>
 <script>
 const $=id=>document.getElementById(id);
 let browseMedia='itv';
@@ -1795,8 +1832,8 @@ let playerItem=null,playerTicket=null;
 let searchPayload=null;
 let searchView='gateway';
 let searchBucket='vod';
-let activeSearchGroup=null;
 let searchGeneration=0;
+const searchCache=new Map();
 let favoritesPayload=[];
 let favoriteBucket='';
 let localSummaryPayload={movies:0,series:0,total:0};
@@ -1835,7 +1872,7 @@ function instantScrollTo(y){const root=document.documentElement;const old=root.s
 function scrollElementToTop(el,offset=12,save=true){if(!el)return;requestAnimationFrame(()=>requestAnimationFrame(()=>{const y=window.scrollY+el.getBoundingClientRect().top-Number(offset||0);instantScrollTo(y);if(save){const st=history.state;if(st&&st.usBrowse)history.replaceState(Object.assign({},st,{scrollY:Math.max(0,y)}),document.title)}}))}
 function setStatus(text){$('browseStatus').textContent=String(text||'')}
 function invalidateItemLoad(){itemGeneration++;itemLoading=false;const old=itemRequest;itemRequest=null;if(old&&old.controller){try{old.controller.abort()}catch(_){}}}
-function hideStages(){['categoryStage','itemsStage','seasonsStage','movieStage','episodesStage','searchStage','localStage','favoritesStage'].forEach(id=>$(id).classList.add('hidden'))}
+function hideStages(){['categoryStage','itemsStage','seasonsStage','movieStage','episodesStage','searchStage','localStage','favoritesStage'].forEach(id=>$(id).classList.add('hidden'));window.USPerson?.hide()}
 function setDeepMode(on){document.body.classList.toggle('detail-mode',!!on)}
 function setLocalPageMode(on){document.body.classList.toggle('local-page',!!on)}
 function showCategories(){invalidateItemLoad();categoryGeneration++;setLocalPageMode(false);setDeepMode(false);hideStages();$('categoryStage').classList.remove('hidden')}
@@ -1856,7 +1893,48 @@ function internalBack(fallback){const st=history.state;if(st&&st.usBrowse&&Numbe
 function restoreScroll(y){requestAnimationFrame(()=>requestAnimationFrame(()=>instantScrollTo(Math.max(0,Number(y||0)))))}
 function restoreCategoryScroll(st){const anchor=st&&st.categoryAnchor;requestAnimationFrame(()=>requestAnimationFrame(()=>{let el=null;if(anchor){const id=String(anchor.id||'');const idx=Number(anchor.index||0);const rows=[...document.querySelectorAll('#browseCategories .category')];el=rows.find(x=>String(x.dataset.categoryId||'')===id)||rows[idx]||null}if(el){document.querySelectorAll('#browseCategories .category[data-category-active="1"]').forEach(x=>delete x.dataset.categoryActive);el.dataset.categoryActive='1';const desired=Number(anchor&&anchor.viewportTop);const top=Number.isFinite(desired)?desired:Math.min(140,window.innerHeight*.18);const y=Math.max(0,window.scrollY+el.getBoundingClientRect().top-top);instantScrollTo(y);try{el.focus({preventScroll:true})}catch(_){try{el.focus()}catch(__){}}instantScrollTo(y)}else instantScrollTo(Math.max(0,Number(st&&st.scrollY||0)))}))}
 function applyBaseState(st){if(!st)return;if(st.account)$('browseAccount').value=st.account;if(st.media){browseMedia=st.media;syncMediaButtons()}}
-function restoreHistory(st){if(!st||!st.usBrowse)return;applyBaseState(st);const view=st.view||'categories';if(view==='items'){if(st.category)activeCategory=st.category;showItems();if(!loadedItemCount)loadNextItems(true);restoreScroll(st.scrollY)}else if(view==='seasons'){if(st.series)activeSeries=st.series;seriesOrigin=st.origin||seriesOrigin;showSeasons();restoreScroll(st.scrollY)}else if(view==='movie'){if(st.movie)activeMovie=st.movie;movieOrigin=st.origin||movieOrigin;showMovie();restoreScroll(st.scrollY)}else if(view==='episodes'){if(st.series)activeSeries=st.series;if(st.season)activeSeason=st.season;showEpisodes();restoreScroll(st.scrollY)}else if(view==='search-gateway'){renderSearchGateway(false);restoreScroll(st.scrollY)}else if(view==='search-groups'){openSearchBucket(st.bucket||searchBucket,false);restoreScroll(st.scrollY)}else if(view==='search-copies'){const rows=searchGroups(st.bucket||searchBucket);const group=rows.find(g=>String(g.id||'')===String(st.groupId||''))||activeSearchGroup;if(group)openSearchGroup(group,false);else openSearchBucket(st.bucket||searchBucket,false);restoreScroll(st.scrollY)}else if(view==='local'||view==='local-root'){loadLocalRoot(false).then(()=>restoreScroll(st.scrollY))}else if(view==='local-items'){openLocalBucket(st.localBucket||'vod',false,Math.max(1,Number(st.localPage||1))).then(()=>restoreScroll(st.scrollY))}else if(view==='favorites'||view==='favorites-root'){loadFavorites(false,'').then(()=>restoreScroll(st.scrollY))}else if(view==='favorites-items'){loadFavorites(false,st.favoriteBucket||'').then(()=>restoreScroll(st.scrollY))}else{showCategories();restoreCategoryScroll(st)}}
+function restoreHistory(st) {
+  if (!st?.usBrowse) return;
+  applyBaseState(st);
+  const view = st.view || 'categories';
+  if (view.startsWith('search-')) {
+    restoreSearch(st);
+    return;
+  }
+  if (view === 'person') {
+    window.USPerson.show(st);
+    return;
+  }
+  if (view === 'items') {
+    if (st.category) activeCategory = st.category;
+    showItems();
+    if (!loadedItemCount) loadNextItems(true);
+  } else if (view === 'seasons') {
+    if (st.series && st.series.id !== activeSeries?.id) openSeries(st.series, st.origin, false);
+    else showSeasons();
+  } else if (view === 'movie') {
+    if (st.movie && st.movie.id !== activeMovie?.id) openMovie(st.movie, st.origin, false);
+    else showMovie();
+  } else if (view === 'episodes') {
+    if (st.series) activeSeries = st.series;
+    if (st.season) activeSeason = st.season;
+    showEpisodes();
+  } else if (view === 'local' || view === 'local-root') {
+    loadLocalRoot(false).then(() => restoreScroll(st.scrollY));
+    return;
+  } else if (view === 'local-items') {
+    openLocalBucket(st.localBucket || 'vod', false, Math.max(1, Number(st.localPage || 1))).then(() => restoreScroll(st.scrollY));
+    return;
+  } else if (view === 'favorites' || view === 'favorites-root' || view === 'favorites-items') {
+    loadFavorites(false, view === 'favorites-items' ? st.favoriteBucket || '' : '').then(() => restoreScroll(st.scrollY));
+    return;
+  } else {
+    showCategories();
+    restoreCategoryScroll(st);
+    return;
+  }
+  restoreScroll(st.scrollY);
+}
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 window.addEventListener('popstate',e=>restoreHistory(e.state));
 
@@ -2052,11 +2130,101 @@ async function openSeason(row,push=false){if(!activeSeries||!row||!row.id)return
 
 function searchGroups(media){const rows=searchPayload&&Array.isArray(searchPayload.groups)?searchPayload.groups:[];return rows.filter(g=>String(g.media_type||'vod')===media)}
 function setSearchHeader(title,sub,summary,backLabel){$('searchTitle').textContent=title||'Search';$('searchSub').textContent=sub||'';$('searchSummary').textContent=summary||'';$('backSearch').textContent=backLabel||'‹ Browse'}
-function renderSearchGateway(push=false){if(push)pushView('search-gateway');showSearch();searchView='gateway';activeSearchGroup=null;const box=$('searchResults');box.innerHTML='';resetGrid(box);const buckets=(searchPayload&&searchPayload.buckets)||{};const movies=Number(buckets.vod||0),series=Number(buckets.series||0);const quick=String(searchPayload&&searchPayload.mode||'')==='quick';setSearchHeader('Search: '+String(searchPayload&&searchPayload.query||''),quick?'Fast results ready • checking this selected source…':'Choose Movies or Series',Number(searchPayload&&searchPayload.copy_count||0)+' copies • selected source','‹ Browse');const wrap=document.createElement('div');wrap.className='search-gateway search-empty-wide';[['vod','Movies',movies,'ui/gold/movies.png'],['series','Series',series,'ui/gold/series.png']].forEach(([media,label,count,iconSrc])=>{const b=document.createElement('button');b.type='button';b.className='search-gateway-card';b.disabled=!count;const l=document.createElement('span');l.className='search-gateway-label';l.textContent=label;const c=document.createElement('span');c.className='search-gateway-count';c.textContent=String(count);const n=document.createElement('span');n.className='search-gateway-note';n.textContent=count?(count+' grouped result'+(count===1?'':'s')):'No matches';const icon=document.createElement('img');icon.className='search-gateway-icon';icon.src=iconSrc;icon.alt='';b.appendChild(l);b.appendChild(c);b.appendChild(n);b.appendChild(icon);if(count)b.addEventListener('click',()=>openSearchBucket(media,true));wrap.appendChild(b)});box.appendChild(wrap)}
-function openSearchBucket(media,push=true){searchBucket=media==='series'?'series':'vod';searchView='groups';activeSearchGroup=null;if(push)pushView('search-groups',{bucket:searchBucket});showSearch();const rows=searchGroups(searchBucket);const label=searchBucket==='series'?'Series':'Movies';setSearchHeader(label+' • '+String(searchPayload&&searchPayload.query||''),'Raw provider names are preserved so variants stay identifiable',rows.length+' result'+(rows.length===1?'':'s'),'‹ Search types');const box=$('searchResults');box.innerHTML='';resetGrid(box);box.classList.add('poster-grid','search-poster-grid');if(!rows.length){resetGrid(box);box.innerHTML='<div class="empty">No '+label.toLowerCase()+' matches.</div>'}else rows.forEach(group=>{const el=document.createElement('button');el.type='button';el.className='item-card item-action search-group poster-card';const posterId=group.poster_item||((Array.isArray(group.copies)&&group.copies[0])?group.copies[0].id:'');el.appendChild(posterFrame(posterId,group.media_type||searchBucket,''));const copy=document.createElement('div');copy.className='poster-copy';const title=document.createElement('span');title.className='item-title';title.textContent=group.raw_title||group.title||'Result';const meta=document.createElement('span');meta.className='item-meta search-group-meta';const copies=Number(group.copy_count||0),portals=Number(group.portal_count||0);meta.textContent=copies+' cop'+(copies===1?'y':'ies')+' • '+portals+' portal'+(portals===1?'':'s');copy.appendChild(title);copy.appendChild(meta);el.appendChild(copy);el.addEventListener('click',()=>openSearchGroup(group,true));box.appendChild(el)});if(push){const first=box.querySelector('.search-group');scrollElementToTop(first||box,10,true)}}
+function renderSearchGateway(){showSearch();searchView='gateway';const box=$('searchResults');box.innerHTML='';resetGrid(box);const buckets=(searchPayload&&searchPayload.buckets)||{};const movies=Number(buckets.vod||0),series=Number(buckets.series||0);const quick=String(searchPayload&&searchPayload.mode||'')==='quick';setSearchHeader('Search: '+String(searchPayload&&searchPayload.query||''),quick?'Fast results ready • checking this selected source…':'Choose Movies or Series',Number(searchPayload&&searchPayload.copy_count||0)+' copies • selected source',searchBackLabel());const wrap=document.createElement('div');wrap.className='search-gateway search-empty-wide';[['vod','Movies',movies,'ui/gold/movies.png'],['series','Series',series,'ui/gold/series.png']].forEach(([media,label,count,iconSrc])=>{const b=document.createElement('button');b.type='button';b.className='search-gateway-card';b.disabled=!count;const l=document.createElement('span');l.className='search-gateway-label';l.textContent=label;const c=document.createElement('span');c.className='search-gateway-count';c.textContent=String(count);const n=document.createElement('span');n.className='search-gateway-note';n.textContent=count?(count+' grouped result'+(count===1?'':'s')):'No matches';const icon=document.createElement('img');icon.className='search-gateway-icon';icon.src=iconSrc;icon.alt='';b.appendChild(l);b.appendChild(c);b.appendChild(n);b.appendChild(icon);if(count)b.addEventListener('click',()=>openSearchBucket(media,true));wrap.appendChild(b)});box.appendChild(wrap)}
+function openSearchBucket(media,push=true){searchBucket=media==='series'?'series':'vod';searchView='groups';if(push)pushView('search-groups',{searchTerm:history.state?.searchTerm,bucket:searchBucket});showSearch();const rows=searchGroups(searchBucket);const label=searchBucket==='series'?'Series':'Movies';setSearchHeader(label+' • '+String(searchPayload&&searchPayload.query||''),'Raw provider names are preserved so variants stay identifiable',rows.length+' result'+(rows.length===1?'':'s'),'‹ Search types');const box=$('searchResults');box.innerHTML='';resetGrid(box);box.classList.add('poster-grid','search-poster-grid');if(!rows.length){resetGrid(box);box.innerHTML='<div class="empty">No '+label.toLowerCase()+' matches.</div>'}else rows.forEach(group=>{const el=document.createElement('button');el.type='button';el.className='item-card item-action search-group poster-card';const posterId=group.poster_item||((Array.isArray(group.copies)&&group.copies[0])?group.copies[0].id:'');el.appendChild(posterFrame(posterId,group.media_type||searchBucket,''));const copy=document.createElement('div');copy.className='poster-copy';const title=document.createElement('span');title.className='item-title';title.textContent=group.raw_title||group.title||'Result';const meta=document.createElement('span');meta.className='item-meta search-group-meta';const copies=Number(group.copy_count||0),portals=Number(group.portal_count||0);meta.textContent=copies+' cop'+(copies===1?'y':'ies')+' • '+portals+' portal'+(portals===1?'':'s');copy.appendChild(title);copy.appendChild(meta);el.appendChild(copy);el.addEventListener('click',()=>openSearchGroup(group,true));box.appendChild(el)});if(push){const first=box.querySelector('.search-group');scrollElementToTop(first||box,10,true)}}
 function buildSearchCopyCard(row){const media=String(row.media_type||searchBucket||'vod');const clickable=media==='series'||media==='vod';const el=document.createElement('div');el.className='item-card result-card search-copy poster-card item-action'+(media==='series'?' series-result':' movie-result');el.dataset.item=row.id||'';const glow=document.createElement('span');glow.className='poster-glow';el.appendChild(glow);const sframe=posterFrame(row.id,media,'');el.appendChild(sframe);const copy=document.createElement('div');copy.className='poster-copy';const title=document.createElement('span');title.className='item-title';title.textContent=row.raw_title||row.title||itemKind(media);copy.appendChild(title);if(row.source_name){const source=document.createElement('span');source.className='poster-source';source.textContent=row.source_name;copy.appendChild(source)}const facts=posterFacts(row,media);if(facts.childNodes.length)copy.appendChild(facts);const actions=document.createElement('div');actions.className='item-actions';actions.appendChild(favoriteAction(row));sframe.appendChild(actions);el.appendChild(copy);if(clickable){const open=()=>media==='series'?openSeries(row,'search',true):openMovie(row,'search',true);el.addEventListener('click',e=>{if(e.target.closest('.favorite-action,.play-action'))return;open()});el.setAttribute('role','button');el.tabIndex=0;el.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.target.closest('.favorite-action,.play-action')){e.preventDefault();open()}})}return el}
-function openSearchGroup(group,push=true){activeSearchGroup=group;searchView='copies';if(push)pushView('search-copies',{bucket:searchBucket,groupId:String(group&&group.id||'')});showSearch();const rows=Array.isArray(group&&group.copies)?group.copies:[];const title=group&&((group.raw_title||group.title))||'Search result';setSearchHeader(title,(group&&group.media_type)==='series'?'Choose the portal copy, then open seasons':'Choose the exact provider copy',Number(group&&group.copy_count||rows.length)+' copies • selected source','‹ '+((group&&group.media_type)==='series'?'Series':'Movies'));const box=$('searchResults');box.innerHTML='';resetGrid(box);box.classList.add('poster-grid','search-poster-grid');if(!rows.length){resetGrid(box);box.innerHTML='<div class="empty">No provider copies available.</div>'}else rows.forEach(row=>box.appendChild(buildSearchCopyCard(row)));if(push){const first=box.querySelector('.item-card');scrollElementToTop(first||box,10,true)}}
-async function runSearch(){const account=$('browseAccount').value;const q=$('browseSearch').value.trim();searchPayload=null;searchView='gateway';activeSearchGroup=null;const generation=++searchGeneration;if(!account){setStatus('Choose a saved source first.');return}if(!q)return;pushView('search-gateway',{},false);showSearch();setSearchHeader('Search: '+q,'Fast receiver-style search on the current source first','','‹ Browse');$('searchResults').innerHTML='<div class="empty"><span class="loader"></span>Finding the first matches…</div>';scrollElementToTop($('searchStage'),10,true);const base='api/browse/search?account='+encodeURIComponent(account)+'&q='+encodeURIComponent(q)+'&limit=80';let quickReady=false;try{const res=await fetch(base+'&mode=quick',{cache:'no-store'});const j=await res.json();if(generation!==searchGeneration)return;if(!res.ok)throw new Error(j.error||'Search unavailable');if(Number(j.count||0)){searchPayload=j;quickReady=true;renderSearchGateway(false)}else{$('searchResults').innerHTML='<div class="empty"><span class="loader"></span>No match yet • searching this selected source more deeply…</div>';$('searchSummary').textContent=''}}catch(e){if(generation!==searchGeneration)return;$('searchResults').innerHTML='<div class="empty"><span class="loader"></span>Searching this selected source…</div>'}try{const res=await fetch(base+'&mode=full',{cache:'no-store'});const j=await res.json();if(generation!==searchGeneration)return;if(!res.ok)throw new Error(j.error||'Search unavailable');searchPayload=j;if(!Number(j.count||0)){if(!quickReady){$('searchResults').innerHTML='<div class="empty">No matching Movies or Series.</div>';$('searchSummary').textContent='0 results'}return}if(searchView==='gateway')renderSearchGateway(false);else $('searchSummary').textContent=Number(j.copy_count||0)+' copies • '+Number(j.matched_portals||0)+' portals'}catch(e){if(generation!==searchGeneration)return;if(!quickReady){$('searchResults').innerHTML='<div class="empty">Search is unavailable right now.</div>';$('searchSummary').textContent=''}}}
+function openSearchGroup(group,push=true){searchView='copies';if(push)pushView('search-copies',{searchTerm:history.state?.searchTerm,bucket:searchBucket,groupId:String(group&&group.id||'')});showSearch();const rows=Array.isArray(group&&group.copies)?group.copies:[];const title=group&&((group.raw_title||group.title))||'Search result';setSearchHeader(title,(group&&group.media_type)==='series'?'Choose the portal copy, then open seasons':'Choose the exact provider copy',Number(group&&group.copy_count||rows.length)+' copies • selected source','‹ '+((group&&group.media_type)==='series'?'Series':'Movies'));const box=$('searchResults');box.innerHTML='';resetGrid(box);box.classList.add('poster-grid','search-poster-grid');if(!rows.length){resetGrid(box);box.innerHTML='<div class="empty">No provider copies available.</div>'}else rows.forEach(row=>box.appendChild(buildSearchCopyCard(row)));if(push){const first=box.querySelector('.item-card');scrollElementToTop(first||box,10,true)}}
+function searchBackLabel() {
+  return history.state?.fromPerson ? '‹ Cast profile' : '‹ Browse';
+}
+
+function showEmptySearch(message, summary = '') {
+  const result = document.createElement('div');
+  result.className = 'empty';
+  result.textContent = message;
+  const box = $('searchResults');
+  resetGrid(box);
+  box.replaceChildren(result);
+  $('searchSummary').textContent = summary;
+}
+
+function renderSearchState(state) {
+  if (state.view === 'search-copies') {
+    searchBucket = state.bucket || 'vod';
+    const group = searchGroups(searchBucket).find((row) => row.id === state.groupId);
+    if (group) openSearchGroup(group, false);
+    else openSearchBucket(searchBucket, false);
+  } else if (state.view === 'search-groups') {
+    openSearchBucket(state.bucket || 'vod', false);
+  } else if (Number(searchPayload?.count)) {
+    renderSearchGateway();
+  } else {
+    showSearch();
+    searchView = 'gateway';
+    setSearchHeader('Search: ' + (state.searchTerm || ''), 'Movies and Series from the selected source only', '', searchBackLabel());
+    showEmptySearch('No matching Movies or Series.', '0 results');
+  }
+}
+
+function restoreSearch(state) {
+  if (state.searchTerm) {
+    $('browseSearch').value = state.searchTerm;
+    const cached = searchCache.get(JSON.stringify([state.account, state.searchTerm]));
+    if (!cached) {
+      runSearch(state.searchTerm, state);
+      return;
+    }
+    searchGeneration++;
+    searchPayload = cached;
+  }
+  renderSearchState(state);
+  restoreScroll(state.scrollY);
+}
+
+async function runSearch(query = $('browseSearch').value, restored = null) {
+  const account = $('browseAccount').value;
+  const term = query.trim();
+  if (!account) {
+    setStatus('Choose a saved source first.');
+    return;
+  }
+  if (!term) return;
+  const generation = ++searchGeneration;
+  searchPayload = null;
+  searchView = 'gateway';
+  $('browseSearch').value = term;
+  if (!restored) pushView('search-gateway', { searchTerm: term, fromPerson: history.state?.view === 'person' }, false);
+  showSearch();
+  setSearchHeader('Search: ' + term, 'Searching this selected source', '', searchBackLabel());
+  showEmptySearch('Finding the first matches…');
+  if (!restored) scrollElementToTop($('searchStage'), 10, true);
+
+  const key = JSON.stringify([account, term]);
+  const current = () => generation === searchGeneration && $('browseAccount').value === account
+    && history.state?.view?.startsWith('search-') && history.state.searchTerm === term;
+  const base = 'api/browse/search?' + new URLSearchParams({ account, q: term, limit: '80' });
+  for (const mode of ['quick', 'full']) {
+    try {
+      const response = await fetch(base + '&mode=' + mode, { cache: 'no-store' });
+      if (!response.ok) throw new Error('Search unavailable');
+      const data = await response.json();
+      if (!current()) return;
+      if (Number(data.count) || (mode === 'full' && !searchPayload)) {
+        searchPayload = data;
+        searchCache.delete(key);
+        searchCache.set(key, data);
+        if (searchCache.size > 12) searchCache.delete(searchCache.keys().next().value);
+        if (searchView === 'gateway') renderSearchState(restored || history.state);
+      } else if (mode === 'quick') {
+        showEmptySearch('Searching this selected source…');
+      }
+    } catch (_) {
+      if (!current()) return;
+      if (mode === 'full' && !searchPayload) showEmptySearch('Search is unavailable right now.');
+    }
+  }
+  if (restored && current()) restoreScroll(restored.scrollY);
+}
 function localUi(media){return media==='series'?{label:'Series',icon:'ui/local_series.png',count:Number(localSummaryPayload.series||0)}:{label:'Movies',icon:'ui/local_movies.png',count:Number(localSummaryPayload.movies||0)}}
 function setLocalHeader(title,sub,back){$('localTitle').textContent=title||'Local';$('localSub').textContent=sub||'';$('backLocal').textContent=back||'‹ Browse'}
 function localTabs(){const tabs=document.createElement('div');tabs.className='local-root-tabs';['vod','series'].forEach(media=>{const info=localUi(media);const b=document.createElement('button');b.type='button';b.className='local-root-tab';const img=document.createElement('img');img.src=info.icon;img.alt='';const title=document.createElement('strong');title.textContent=info.label;const count=document.createElement('span');count.textContent=info.count+' local';b.appendChild(img);b.appendChild(title);b.appendChild(count);b.addEventListener('click',()=>openLocalBucket(media,true));tabs.appendChild(b)});return tabs}
@@ -2080,7 +2248,7 @@ async function loadFavorites(push=true,bucket=''){const account=$('browseAccount
 $('browseAccount').addEventListener('change',async()=>{syncSourcePresentation();await loadCategories(true)});
 $('sourceHomeBtn').addEventListener('click',returnBrowseHome);
 document.querySelectorAll('.type').forEach(btn=>btn.addEventListener('click',()=>{browseMedia=btn.dataset.media||'itv';syncMediaButtons();if($('browseAccount').value)loadCategories(true);else{showCategories();replaceRoot()}}));
-$('searchBtn').addEventListener('click',runSearch);
+$('searchBtn').addEventListener('click',()=>runSearch());
 $('browseSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();runSearch()}});
 if($('localLaunch'))$('localLaunch').addEventListener('click',()=>loadLocalRoot(true));
 $('favoritesBtn').addEventListener('click',()=>loadFavorites(true));

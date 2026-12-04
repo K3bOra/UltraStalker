@@ -300,14 +300,20 @@
       const box = document.createElement("div");
       box.className = "dk-cast";
       box.innerHTML =
-        '<div class="dk-cast-h">' + T("Cast", "الأبطال") + '</div><div class="dk-cast-row">' +
-        cast
-          .map(
-            (c) =>
-              `<div class="dk-person"><span class="dk-face">${c.photo ? `<img loading="lazy" src="${esc(c.photo)}" alt="">` : `<i>${esc(c.name.trim()[0] || "")}</i>`}</span><b>${esc(c.name)}</b><small>${esc(c.role)}</small></div>`
-          )
-          .join("") +
-        "</div>";
+        '<div class="dk-cast-h">' + T("Cast", "الأبطال") + '</div><div class="dk-cast-row"></div>';
+      const row = box.querySelector(".dk-cast-row");
+      for (const person of cast) {
+        const clickable = /^[1-9]\d{0,8}$/.test(String(person.id)) && window.USPerson;
+        const card = document.createElement(clickable ? "button" : "div");
+        card.className = "dk-person";
+        card.innerHTML = `<span class="dk-face">${person.photo ? `<img loading="lazy" src="${esc(person.photo)}" alt="">` : `<i>${esc(person.name.trim()[0] || "")}</i>`}</span><b>${esc(person.name)}</b><small>${esc(person.role)}</small>`;
+        if (clickable) {
+          card.type = "button";
+          card.setAttribute("aria-label", T("Open profile for ", "افتح صفحة ") + person.name);
+          card.addEventListener("click", () => window.USPerson.open(person));
+        }
+        row.appendChild(card);
+      }
       content.appendChild(box);
     }
   }
@@ -1385,6 +1391,7 @@
     $("dkKicker").textContent = active && opt ? opt.textContent : "Ultra Stalker";
     let title = active ? T(ar[go], names[go]) : T("Welcome", "أهلاً بيك");
     let sub = active ? T(names[go], ar[go]) : T("أهلاً بيك", "Welcome");
+    if (active && visible("personStage")) title = T("Cast profile", "صفحة الممثل");
     if (active && visible("itemsStage")) {
       // eslint-disable-next-line no-undef
       const cat = typeof activeCategory !== "undefined" && activeCategory ? activeCategory.title : "";
