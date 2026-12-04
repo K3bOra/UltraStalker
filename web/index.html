@@ -1626,7 +1626,7 @@ body.app :is(#movieStage,#seasonsStage) .detail-actions:is(#movieHeroActions,#se
 .trailer-frame iframe{display:block;width:100%;aspect-ratio:16/9;min-height:200px;border:0;background:#000}
 .trailer-dialog footer{display:flex;justify-content:center;padding:8px 12px}
 </style>
-<link rel="stylesheet" href="fonts.css?v=35"><link rel="stylesheet" href="theme.css?v=36"><link rel="stylesheet" href="desktop.css?v=36"><link rel="stylesheet" href="person.css?v=1"><script src="coi.js?v=35"></script><script src="i18n.js?v=35"></script><script src="config.js?v=35"></script><script src="hash.js?v=35"></script><script src="engine.js?v=39"></script><script src="player.js?v=41"></script><script src="desktop.js?v=38"></script>
+<link rel="stylesheet" href="fonts.css?v=35"><link rel="stylesheet" href="theme.css?v=36"><link rel="stylesheet" href="desktop.css?v=36"><link rel="stylesheet" href="person.css?v=2"><script src="coi.js?v=35"></script><script src="i18n.js?v=35"></script><script src="config.js?v=35"></script><script src="hash.js?v=35"></script><script src="engine.js?v=39"></script><script src="player.js?v=41"></script><script src="desktop.js?v=38"></script>
 <script defer src="trailer.js?v=1"></script>
 </head>
 <body class="web-premium web-browse-premium">
@@ -1732,38 +1732,45 @@ body.app :is(#movieStage,#seasonsStage) .detail-actions:is(#movieHeroActions,#se
         <div class="items" id="browseEpisodes"><div class="empty">Choose a season.</div></div>
       </section>
       <section class="person-stage hidden" id="personStage" aria-labelledby="personName">
-        <button class="mini-back" type="button" id="personBack">‹ Back to title</button>
+        <div class="person-toolbar">
+          <button class="mini-back" type="button" id="personBack" data-person-text="back">‹ Back to title</button>
+          <div class="person-filters" id="personLanguage" role="group" aria-label="Profile language / لغة المعلومات" dir="ltr">
+            <button type="button" data-language="en-US" aria-pressed="true" lang="en">English</button>
+            <button type="button" data-language="ar" aria-pressed="false" lang="ar">العربية</button>
+          </div>
+        </div>
         <div class="person-profile">
           <div class="person-portrait" id="personPortrait" aria-hidden="true"></div>
           <div>
             <h2 id="personName" tabindex="-1" dir="auto"></h2>
             <p class="person-facts" id="personFacts" dir="auto"></p>
+            <p class="person-facts" id="personBioNote"></p>
             <p id="personSummary" dir="auto"></p>
           </div>
         </div>
         <div class="person-status" id="personStatus" aria-live="polite"></div>
         <div id="personFilmography" hidden>
           <div class="person-header">
-            <h3>Acting credits</h3>
+            <h3 data-person-text="heading">Acting credits</h3>
             <div class="person-filters" id="personFilters" role="group" aria-label="Filter acting credits">
-              <button type="button" data-filter="all" aria-pressed="true">All</button>
-              <button type="button" data-filter="movie" aria-pressed="false">Movies</button>
-              <button type="button" data-filter="tv" aria-pressed="false">Series</button>
+              <button type="button" data-filter="all" aria-pressed="true" data-person-text="all">All</button>
+              <button type="button" data-filter="movie" aria-pressed="false" data-person-text="movies">Movies</button>
+              <button type="button" data-filter="tv" aria-pressed="false" data-person-text="series">Series</button>
             </div>
           </div>
           <div class="person-credits" id="personCredits"></div>
-          <button class="mini-back person-more" type="button" id="personMore" hidden>Show more</button>
+          <button class="mini-back person-more" type="button" id="personMore" data-person-text="more" hidden>Show more</button>
           <footer class="person-attribution" aria-label="Credits">
             <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer"><img src="tmdb-logo.svg" alt="TMDB"></a>
-            <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+            <span lang="en" dir="ltr">This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
           </footer>
         </div>
         <dialog class="person-search-confirm" id="personSearchConfirm" aria-labelledby="personSearchHeading" aria-describedby="personSearchPrompt">
-          <h2 id="personSearchHeading">Search this title?</h2>
-          <p id="personSearchPrompt">Search the current source for <strong id="personSearchWork" dir="auto"></strong>?</p>
+          <h2 id="personSearchHeading" data-person-text="question">Search this title?</h2>
+          <p id="personSearchPrompt"><span data-person-text="prompt">Search the current source for</span> <strong id="personSearchWork" dir="auto"></strong><span data-person-text="questionMark">?</span></p>
           <form method="dialog">
-            <button class="mini-back" value="cancel" autofocus>Cancel</button>
-            <button class="person-search-action" value="search">Search</button>
+            <button class="mini-back" value="cancel" data-person-text="cancel" autofocus>Cancel</button>
+            <button class="person-search-action" value="search" data-person-text="search">Search</button>
           </form>
         </dialog>
       </section>
@@ -1816,7 +1823,7 @@ body.app :is(#movieStage,#seasonsStage) .detail-actions:is(#movieHeroActions,#se
   <div class="trailer-frame"></div>
   <footer><a target="_blank" rel="noopener">Watch on YouTube</a></footer>
 </dialog>
-<script src="person.js?v=1"></script>
+<script src="person.js?v=2"></script>
 <script>
 const $=id=>document.getElementById(id);
 let browseMedia='itv';

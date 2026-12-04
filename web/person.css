@@ -1,5 +1,7 @@
 body.app button.dk-person { appearance:none; cursor:pointer; font:inherit; color:inherit; }
 .person-stage { width:min(1160px,100%); margin-inline:auto; padding:0 18px 30px; }
+.person-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 14px; }
+.person-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
 .person-profile {
   display:grid; grid-template-columns:clamp(120px,21vw,230px) minmax(0,1fr); align-items:start;
   gap:clamp(18px,4vw,42px); margin:18px 0 26px; padding:clamp(18px,3vw,34px); border-radius:26px;
@@ -53,6 +55,7 @@ body.app button.dk-person:focus-visible, .person-stage button:focus-visible, .pe
   .person-profile h2 { grid-row:1; align-self:end; }
   .person-facts { grid-row:2; margin:0; }
   .person-portrait { grid-row:1 / 3; }
-  #personSummary { grid-column:1/-1; font-size:.9rem; }
+  #personSummary, #personBioNote { grid-column:1/-1; font-size:.9rem; }
+  #personBioNote { grid-row:auto; }
   .person-credits { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
 }
