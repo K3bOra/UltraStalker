@@ -447,7 +447,7 @@ body.web-premium .launch-half:not(.active):not(.on):not(.selected):focus-visible
 @media (hover:hover){body.web-premium .launch-half:not(.active):not(.on):not(.selected):hover,body.web-premium .filebox:not(.active):not(.on):not(.selected):hover,body.web-premium .deep-stat:not(.active):not(.on):not(.selected):hover{transform:translateY(-2px)!important;box-shadow:0 22px 44px -22px rgba(var(--ra),.42),0 10px 34px -18px rgba(var(--rc),.30),inset 0 1px 0 rgba(255,255,255,.10)!important;filter:brightness(1.06)}}
 @media (prefers-reduced-motion:reduce){body.web-premium .glass:not(.active):not(.on):not(.selected),body.web-premium .launch-half:not(.active):not(.on):not(.selected),body.web-premium .filebox:not(.active):not(.on):not(.selected),body.web-premium .deep-stat:not(.active):not(.on):not(.selected){transition:none!important}}
 </style>
-<link rel="stylesheet" href="sources.css?v=36"><link rel="stylesheet" href="fonts.css?v=35"><link rel="stylesheet" href="theme.css?v=36"><link rel="stylesheet" href="desktop.css?v=35"><script src="coi.js?v=35"></script><script src="i18n.js?v=35"></script><script src="config.js?v=35"></script><script src="hash.js?v=35"></script><script src="engine.js?v=38"></script><script src="backup.js?v=35"></script><script src="desktop.js?v=36"></script>
+<link rel="stylesheet" href="sources.css?v=36"><link rel="stylesheet" href="fonts.css?v=35"><link rel="stylesheet" href="theme.css?v=36"><link rel="stylesheet" href="desktop.css?v=36"><script src="coi.js?v=35"></script><script src="i18n.js?v=35"></script><script src="config.js?v=35"></script><script src="hash.js?v=35"></script><script src="engine.js?v=38"></script><script src="backup.js?v=35"></script><script src="desktop.js?v=37"></script>
 </head>
 <body class="web-premium web-cleaner-premium">
 <div class="ambient"><div class="orb a"></div><div class="orb b"></div><div class="scan"></div></div>
@@ -561,11 +561,24 @@ body.web-premium .launch-half:not(.active):not(.on):not(.selected):focus-visible
 window.usTr=window.usTr||function(v){return String(v==null?"":v)};
 window.usStatus=window.usStatus||function(v){return String(v||"STATUS").toUpperCase()};
 const $=id=>document.getElementById(id);
-let connectionKind='portal',lastConnectionTest=null;
+let connectionKind = 'portal';
+let connectionRevision = 0;
 const connectionTabs = [...document.querySelectorAll('#connectionPanel .connection-tab')];
+
+function showConnectionResult(message, state = '') {
+    const result = $('connResult');
+    const text = usTr(message);
+    result.className = state ? 'connection-result ' + state : 'connection-result';
+    if (result.textContent !== text) result.textContent = text;
+}
+
+function resetConnectionResult() {
+    connectionRevision++;
+    showConnectionResult('Ready');
+}
+
 function setConnectionKind(kind) {
     connectionKind = kind;
-    lastConnectionTest = null;
     const isPortal = kind === 'portal', isXtream = kind === 'xtream';
     for (const button of connectionTabs) {
         const active = isPortal === (button.dataset.kind === 'portal');
@@ -578,16 +591,59 @@ function setConnectionKind(kind) {
     $('connPassField').classList.toggle('hidden', !isXtream);
     $('connUrlLabel').textContent = usTr(isPortal ? 'Portal URL' : isXtream ? 'Server URL' : 'M3U URL');
     $('connUrl').placeholder = isPortal ? 'http://server:port/c/' : isXtream ? 'http://server:port' : 'http://server/playlist.m3u';
-    $('connResult').className = 'connection-result';
-    $('connResult').textContent = usTr('Ready');
+    resetConnectionResult();
 }
 connectionTabs.forEach(button => button.addEventListener('click', () =>
     setConnectionKind(button.dataset.kind === 'portal' ? 'portal' : $('connPlaylistKind').value)));
 $('connPlaylistKind').addEventListener('change', () => setConnectionKind($('connPlaylistKind').value));
-function connectionPayload(){return {kind:connectionKind,name:$('connName').value.trim(),url:$('connUrl').value.trim(),mac:$('connMac').value.trim(),username:$('connUser').value.trim(),password:$('connPass').value}}
-function connectionMessage(result){const r=(result&&result.result)||{};return usStatus(r.status)}
-$('connTestBtn').addEventListener('click',async()=>{const b=$('connTestBtn');b.disabled=true;b.textContent='Testing…';$('connResult').className='connection-result';$('connResult').textContent='Testing…';try{const payload=connectionPayload();const res=await fetch('api/connection-test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const j=await res.json();if(!res.ok)throw new Error(j.error||'Test failed');lastConnectionTest={kind:connectionKind,payload,result:j.result};const good=String((j.result&&j.result.status)||'')==='working';$('connResult').className='connection-result '+(good?'good':'bad');$('connResult').textContent=connectionMessage(j)}catch(e){lastConnectionTest=null;$('connResult').className='connection-result bad';$('connResult').textContent=usTr('Content temporarily unavailable. Try again.')}finally{b.disabled=false;b.textContent='◉ Test Connection'}});
-$('connSaveBtn').addEventListener('click',async()=>{const b=$('connSaveBtn');b.disabled=true;b.textContent='Saving…';try{const res=await fetch('api/connection-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(connectionPayload())});const j=await res.json();if(!res.ok)throw new Error(j.error||'Save failed');$('connResult').className='connection-result good';$('connResult').textContent=j.duplicate?usTr('DUPLICATES'):usTr('Ready');if(!j.duplicate)loadManager()}catch(e){$('connResult').className='connection-result bad';$('connResult').textContent=usTr('Content temporarily unavailable. Try again.')}finally{b.disabled=false;b.textContent='＋ Save Connection'}});
+$('connectionPanel').querySelector('.connection-form').addEventListener('input', resetConnectionResult);
+
+function connectionPayload() {
+    return {
+        kind: connectionKind,
+        name: $('connName').value.trim(),
+        url: $('connUrl').value.trim(),
+        mac: $('connMac').value.trim(),
+        username: $('connUser').value.trim(),
+        password: $('connPass').value,
+    };
+}
+
+async function submitConnection(button, testing) {
+    const revision = ++connectionRevision;
+    const label = button.textContent;
+    const pending = testing ? 'Testing…' : 'Saving…';
+    const unavailable = 'Content temporarily unavailable. Try again.';
+    button.disabled = true;
+    button.textContent = usTr(pending);
+    showConnectionResult(pending);
+    try {
+        const response = await fetch(testing ? 'api/connection-test' : 'api/connection-save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(connectionPayload()),
+        });
+        const data = await response.json();
+        if (!testing && response.ok && !data.duplicate) loadManager();
+        if (revision !== connectionRevision) return;
+        if (!response.ok) {
+            showConnectionResult(response.status === 400 && data.error ? data.error : unavailable, 'bad');
+        } else if (testing) {
+            const status = data.result?.status;
+            showConnectionResult(usStatus(status), status === 'working' ? 'good' : 'bad');
+        } else {
+            showConnectionResult(data.duplicate ? 'DUPLICATES' : 'Connection saved.', 'good');
+        }
+    } catch (_) {
+        if (revision === connectionRevision) showConnectionResult(unavailable, 'bad');
+    } finally {
+        button.disabled = false;
+        button.textContent = label;
+    }
+}
+
+$('connTestBtn').addEventListener('click', (event) => submitConnection(event.currentTarget, true));
+$('connSaveBtn').addEventListener('click', (event) => submitConnection(event.currentTarget, false));
 let managerConnections = [];
 let managerCurrent = null;
 let managerGroup = 'stalker';

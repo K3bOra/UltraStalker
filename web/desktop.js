@@ -795,7 +795,8 @@
     $("dkMenuBtn").onclick = () => toggle(!document.body.classList.contains("dk-drawer-open"));
     close.onclick = shade.onclick = () => toggle(false);
     side.addEventListener("click", (e) => e.target.closest("a[href]") && toggle(false));
-    $("dkSearchBtn").onclick = () => {
+    $("dkSearchBtn").onclick = (e) => {
+      if (BROWSE && !requireSource(e)) return;
       const on = !bar.classList.contains("searching");
       bar.classList.toggle("searching", on);
       const i = $("browseSearch");
@@ -907,15 +908,12 @@
         $("sourceHomeBtn").click();
         return;
       }
+      if (!requireSource(e)) return;
       document.body.classList.toggle("ph-search", go === "search");
       if (go === "search") {
         const i = $("browseSearch");
         i.focus();
         i.select();
-        return;
-      }
-      if (!$("browseAccount").value) {
-        flash();
         return;
       }
       if (go === "fav") $("favoritesBtn").click();
@@ -1058,11 +1056,23 @@
     label();
   }
 
-  function flash() {
-    const s = $("dkSource");
-    s.classList.remove("flash");
-    void s.offsetWidth;
-    s.classList.add("flash");
+  function requireSource(e) {
+    const select = $("browseAccount");
+    if (select.value) return true;
+    if (![...select.options].some((option) => option.value)) {
+      location.href = "sources.html#connectionPanel";
+    } else if (DESK) {
+      e.stopPropagation();
+      if (!$("dkSrcPanel").classList.contains("on")) $("dkSrcBtn").click();
+    } else {
+      select.focus();
+      try {
+        select.showPicker?.();
+      } catch (_) {
+        // The focused select is still available on browsers that restrict showPicker.
+      }
+    }
+    return false;
   }
 
   function drawWelcome() {
@@ -1089,12 +1099,19 @@
       group = localStorage.getItem("us-web-ptab") || "";
     } catch (_) {}
     if (group !== "portal" && group !== "xtream") group = counts.portal || !counts.xtream ? "portal" : "xtream";
-    const tools =
+    const tools = opts.length ?
       '<div class="dk-hero-tools">' +
       `<a href="sources.html#connectionPanel"><span>${ICON.plus}</span><b>${T("Add Connection", "إضافة مصدر")}</b></a>` +
       `<a href="sources.html#managerPanel"><span>${ICON.servers}</span><b>${T("Manage Servers", "إدارة السيرفرات")}</b></a>` +
       `<a href="sources.html#backupPanel"><span>${ICON.backup}</span><b>${T("Backup", "باك اب الرسيفر")}</b></a>` +
       `<a class="dk-import-tool" href="sources.html#importPanel"><span>${ICON.importFile}</span><b>${T("Import Servers", "استيراد السيرفرات")}</b></a>` +
+      "</div>" :
+      '<div class="dk-start-actions">' +
+      `<a class="dk-btn" href="sources.html#connectionPanel">${ICON.plus}${T("Add Connection", "إضافة مصدر")}</a>` +
+      `<a class="dk-btn ghost" href="sources.html#backupPanel">${ICON.backup}${T("Load receiver backup", "ارفع باك اب الرسيفر")}</a>` +
+      '</div><div class="dk-start-tools">' +
+      `<a href="sources.html#managerPanel">${T("Manage Servers", "إدارة السيرفرات")}</a>` +
+      `<a href="sources.html#importPanel">${T("Import Servers", "استيراد السيرفرات")}</a>` +
       "</div>";
     let lastSrc = "";
     try {
@@ -1143,8 +1160,7 @@
             .join("") +
           `<div class="dk-src-none">${T("Nothing saved here yet.", "مفيش مصادر هنا لسه.")} <a href="sources.html#connectionPanel">＋ ${T("Add", "إضافة")}</a></div>` +
           "</div>"
-        : '<div class="dk-empty">' + T("<b>No saved sources yet</b><span>Add a Portal, Xtream or M3U source, or load a receiver backup.</span>", "<b>لسه مفيش مصادر</b><span>ضيف بورتال أو Xtream أو M3U، أو ارفع باك اب الرسيفر.</span>") +
-          '<div><a class="dk-btn" href="sources.html#connectionPanel">＋ ' + T("Add Connection", "إضافة مصدر") + '</a><a class="dk-btn ghost" href="sources.html#backupPanel">⇩ ' + T("Load receiver backup", "ارفع باك اب الرسيفر") + "</a></div></div>");
+        : "");
     const hero = box.querySelector(".dk-hero");
     if (hero) hero.appendChild(langSwitch());
     box.classList.toggle("dk-compact", opts.length > 0);
