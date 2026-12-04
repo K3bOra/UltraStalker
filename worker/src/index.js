@@ -449,7 +449,7 @@ async function play(request, ticket, env) {
 
 /* TMDB lookups for artwork and details. The key stays here as a Worker
    secret (TMDB_KEY); the website only names the TMDB path it wants. */
-const TMDB_PATH = /^(search\/(movie|tv|multi)|movie\/\d{1,9}|tv\/\d{1,9}|tv\/\d{1,9}\/season\/\d{1,4}|find\/tt\d{4,10})$/;
+const TMDB_PATH = /^(search\/(movie|tv|multi)|movie\/\d{1,9}|tv\/\d{1,9}|tv\/\d{1,9}\/season\/\d{1,4}|person\/[1-9]\d{0,8}|find\/tt\d{4,10})$/;
 async function tmdb(request, url, origin, env) {
   const key = String((env && env.TMDB_KEY) || "").trim();
   if (!key) return json({ error: "tmdb is not set up" }, 503, origin);
@@ -457,6 +457,7 @@ async function tmdb(request, url, origin, env) {
   if (!TMDB_PATH.test(path)) return json({ error: "bad path" }, 400, origin);
   const target = new URL("https://api.themoviedb.org/3/" + path);
   for (const [k, v] of url.searchParams) {
+    if (path.startsWith("person/") && k !== "language" && !(k === "append_to_response" && v === "combined_credits")) continue;
     if (/^(query|year|first_air_date_year|primary_release_year|language|page|include_adult|append_to_response|include_image_language|external_source)$/.test(k)) target.searchParams.set(k, v.slice(0, 200));
   }
   const headers = { Accept: "application/json" };
