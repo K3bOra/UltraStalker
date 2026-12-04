@@ -96,6 +96,16 @@
     return work.media_type + ":" + work.id;
   }
 
+  function catalogTitle(work, translatedWork) {
+    const [englishTitle, originalTitle] = titles(work);
+    if (work.original_language === "ar" || arabicText.test(originalTitle)) {
+      const arabicTitle = [originalTitle, ...(translatedWork ? titles(translatedWork) : []), englishTitle]
+        .find((name) => arabicText.test(name));
+      return arabicTitle || originalTitle || englishTitle;
+    }
+    return englishTitle || originalTitle;
+  }
+
   function actingRole(role) {
     const words = role.trim().toLowerCase();
     return !/\barchiv(?:e|al)\s+footage\b|\bstock footage\b|\bbehind the scenes\b|لقطات أرشيفية/.test(words)
@@ -105,22 +115,19 @@
 
   function buildCredits(rows, translated = []) {
     const translatedWorks = new Map(translated.map((work) => [creditKey(work), work]));
-    const translatedRoles = new Map(translated.filter((work) => work.credit_id).map((work) => [work.credit_id, work.character]));
+    const translatedRoles = new Map((language === "ar" ? translated : []).filter((work) => work.credit_id).map((work) => [work.credit_id, work.character]));
     const byTitle = new Map();
     const today = new Date().toISOString().slice(0, 10);
     for (const work of rows) {
       const type = work.media_type;
       if (!work.id || (type !== "movie" && type !== "tv") || work.adult || work.genre_ids?.some((genre) => nonActingGenres.has(Number(genre)))) continue;
-      const [localizedTitle, originalTitle] = titles(work);
-      const searchTitle = (work.original_language === "ar" && originalTitle) || localizedTitle || originalTitle;
+      const key = creditKey(work);
+      const name = catalogTitle(work, translatedWorks.get(key));
       const date = (type === "movie" ? work.release_date : work.first_air_date) || "";
       const role = String(work.character || "").trim();
-      if (!searchTitle || date > today || !actingRole(role) || (!date && !role && !work.vote_count)) continue;
-      const key = creditKey(work);
+      if (!name || date > today || !actingRole(role) || (!date && !role && !work.vote_count)) continue;
       if (!byTitle.has(key)) {
-        const translatedWork = translatedWorks.get(key);
-        const name = (translatedWork && titles(translatedWork).find(Boolean)) || localizedTitle || originalTitle;
-        byTitle.set(key, { name, searchTitle, type, date, poster: work.poster_path, votes: Number(work.vote_count) || 0, roles: new Set() });
+        byTitle.set(key, { name, type, date, poster: work.poster_path, votes: Number(work.vote_count) || 0, roles: new Set() });
       }
       if (role) byTitle.get(key).roles.add(String(translatedRoles.get(work.credit_id) || role).trim());
     }
@@ -155,7 +162,7 @@
     }
     button.append(frame, copy);
     button.addEventListener("click", () => {
-      pendingTitle = work.searchTitle;
+      pendingTitle = work.name;
       document.getElementById("personSearchWork").textContent = work.name;
       confirm.returnValue = "";
       confirm.showModal();
@@ -221,6 +228,13 @@
       language === "ar" ? getProfile(person.id, "ar") : null,
     ]);
     if (current !== view) return;
+    let translated = arabic?.combined_credits.cast;
+    if (language === "en-US" && english?.combined_credits.cast.some((work) =>
+      work.original_language === "ar" && !titles(work).some((name) => arabicText.test(name))
+    )) {
+      translated = (await getProfile(person.id, "ar"))?.combined_credits.cast;
+      if (current !== view) return;
+    }
     const data = arabic || english;
     if (!data) {
       const retry = element("button", tr("retry"));
@@ -247,7 +261,7 @@
     if (language === "ar" && bio && !hasArabicBio) bioNote.textContent = tr("englishBio");
     summary.lang = hasArabicBio || (!bio && language === "ar") ? "ar" : "en";
     summary.textContent = bio || tr("noBio");
-    credits = buildCredits((english || data).combined_credits.cast, arabic?.combined_credits.cast);
+    credits = buildCredits((english || data).combined_credits.cast, translated);
     status.textContent = "";
     document.getElementById("personFilmography").hidden = false;
     renderCredits();
