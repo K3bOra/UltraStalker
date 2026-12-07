@@ -1,13 +1,9 @@
 {
-  "version": "9.3.7",
+  "version": "9.3.8",
   "notes": [
-    "Dreambox bug fixes.",
-    "Fixed overlapping servers on the main cards.",
-    "General plugin improvements."
+    "Comprehensive plugin fixes."
   ],
   "notes_ar": [
-    "إصلاحات أخطاء في الدريم بوكس.",
-    "إصلاح تداخل السيرفرات في الكروت الرئيسية.",
-    "تحسينات عامة للبلجن."
+    "إصلاحات شاملة للبلجن"
   ]
 }
