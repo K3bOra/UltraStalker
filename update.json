@@ -1,13 +1,13 @@
 {
-  "version": "9.3.7",
-  "revision": 586,
-  "name": "Ultra Stalker Final V9.3.7",
-  "ipk": "https://github.com/K3bOra/UltraStalker/releases/download/v9.3.7/Ultra_Stalker_Final.ipk",
-  "sha256": "a921ebd752b8142b241fd24a70d0c8e5b69a5dc3b64beb716fa14bb48f7ee806",
-  "size": 10376632,
-  "notes": "• Dreambox bug fixes.\n• Fixed overlapping servers on the main cards.\n• General plugin improvements.",
+  "version": "9.3.8",
+  "revision": 704,
+  "name": "Ultra Stalker Final V9.3.8",
+  "ipk": "https://github.com/K3bOra/UltraStalker/releases/download/v9.3.8/Ultra_Stalker_Final.ipk",
+  "sha256": "21a92aae860a5d0c43364fb1599182059023f8a8f0d7ad2320e2f61d25e05815",
+  "size": 13374566,
+  "notes": "• Comprehensive plugin fixes.",
   "notes_i18n": {
-    "en": "• Dreambox bug fixes.\n• Fixed overlapping servers on the main cards.\n• General plugin improvements.",
-    "ar": "• إصلاحات أخطاء في الدريم بوكس.\n• إصلاح تداخل السيرفرات في الكروت الرئيسية.\n• تحسينات عامة للبلجن."
+    "en": "• Comprehensive plugin fixes.",
+    "ar": "• إصلاحات شاملة للبلجن"
   }
 }
