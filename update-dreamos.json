@@ -1,14 +1,14 @@
 {
-  "version": "9.3.7",
-  "revision": 586,
-  "name": "Ultra Stalker Final V9.3.7",
-  "deb": "https://github.com/K3bOra/UltraStalker/releases/download/v9.3.7/Ultra_Stalker_DreamOS_Py2.deb",
-  "sha256": "7b3f17622469f4328b572ca9b72e1c6fd5addb7c9aed885091b0d2226d9233a0",
-  "size": 9361600,
-  "notes": "• Dreambox bug fixes.\n• Fixed overlapping servers on the main cards.\n• General plugin improvements.",
+  "version": "9.3.8",
+  "revision": 704,
+  "name": "Ultra Stalker Final V9.3.8",
+  "deb": "https://github.com/K3bOra/UltraStalker/releases/download/v9.3.8/Ultra_Stalker_DreamOS_Py2.deb",
+  "sha256": "c584ebce5d906879c9f07a2686c335dc714df1cc21c11dcc094433ccd62cd575",
+  "size": 12162056,
+  "notes": "• Comprehensive plugin fixes.",
   "notes_i18n": {
-    "en": "• Dreambox bug fixes.\n• Fixed overlapping servers on the main cards.\n• General plugin improvements.",
-    "ar": "• إصلاحات أخطاء في الدريم بوكس.\n• إصلاح تداخل السيرفرات في الكروت الرئيسية.\n• تحسينات عامة للبلجن."
+    "en": "• Comprehensive plugin fixes.",
+    "ar": "• إصلاحات شاملة للبلجن"
   },
   "platform": "dreamos-py2"
 }
