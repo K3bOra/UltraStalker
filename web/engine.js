@@ -1716,7 +1716,7 @@
         genres: splitGenres(row.genres_str || row.genre_str || ""),
         year: yearOf(row.year || row.releaseDate),
         rating: num(row.rating_imdb || row.rating || row.rating_kinopoisk),
-        runtime: parseInt(row.time || row.duration || 0, 10) || "",
+        runtime: minutesOf(row.time || row.duration) || "", // "01:39:00" is 99 minutes, not 1
         backdrop: str(row.backdrop_url || row.backdrop || row.backdrop_path || ""),
       };
     }
@@ -1820,7 +1820,7 @@
       tmdb: t ? Math.round((t.vote_average || 0) * 10) / 10 : (base && base.rating) || 0,
       tmdb_votes: (t && t.vote_count) || 0,
       age,
-      runtime: parseInt(d.runtime, 10) || (t && (t.runtime || (t.episode_run_time || [])[0])) || 0,
+      runtime: (t && (t.runtime || (t.episode_run_time || [])[0])) || minutesOf(d.runtime) || 0,
       release: str((t && (t.release_date || t.first_air_date)) || row.releaseDate || row.release_date || ""),
       last_air: str((t && t.last_air_date) || ""),
       status: str((t && t.status) || ""),
