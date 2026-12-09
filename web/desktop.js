@@ -263,7 +263,7 @@
       const e = byNum.get(+b.dataset.ep);
       if (!e) return;
       if (e.still_path) b.style.setProperty("--ep-bg", 'url("https://image.tmdb.org/t/p/w500' + e.still_path + '")');
-      const name = String(e.name || "").trim();
+      const name = String(e.name || "").replace(/[\u064B-\u065F\u0670]/g, "").trim();
       if (name && !/^(الحلقة|episode)\s*\d+$/i.test(name) && !b.querySelector(".dk-ep-name")) {
         const t = document.createElement("span");
         t.className = "dk-ep-name";

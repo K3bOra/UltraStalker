@@ -1447,7 +1447,8 @@
     A.forEach((w) => B.has(w) && hit++);
     return hit / Math.max(A.size, B.size);
   }
-  const TMDB_CACHE_KEY = "us-tmdb-v5";
+  // v6: cast names in English (or as written in the original language), like the receiver.
+  const TMDB_CACHE_KEY = "us-tmdb-v6";
   let tmdbMem = null;
   function tmdbCache() {
     if (!tmdbMem) {
@@ -1556,6 +1557,19 @@
             seasonsList: (d.seasons || []).map((x) => ({ n: x.season_number, poster: x.poster_path ? TMDB_IMG + "w342" + x.poster_path : "", name: str(x.name), eps: x.episode_count || 0, year: yearOf(x.air_date) })),
             cast: ((d.credits || {}).cast || []).slice(0, 14).map((c) => ({ id: Number(c.id) || 0, name: c.name, role: c.character || "", photo: c.profile_path ? TMDB_IMG + "w185" + c.profile_path : "" })),
           };
+          // Actor names: English when the actor has one, otherwise as written in the
+          // original language (never an Arabic transliteration of a foreign name).
+          if (LANG !== "en-US" && out.cast.length) {
+            const en = await tmdbGet(type + "/" + d.id + "/credits", { language: "en-US" });
+            const byId = new Map(((en && en.cast) || []).map((c) => [Number(c.id) || 0, c]));
+            out.cast.forEach((person) => {
+              const c = byId.get(person.id);
+              if (!c) return;
+              const name = str(c.name), orig = str(c.original_name);
+              if (name && !/[\u0600-\u06ff]/.test(name)) person.name = name;
+              else if (orig && !/[\u0600-\u06ff]/.test(orig)) person.name = orig;
+            });
+          }
         }
       }
       if (!out && needsCastIds) return hit.v;
@@ -1566,6 +1580,34 @@
     return job;
   }
   const EXTRAS = new Map();
+
+  // Arabic diacritics (tashkeel) break the letters apart: shown without them.
+  function noTashkeel(text) {
+    return str(text).replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "");
+  }
+  // The story shown is the fullest one in the reader's language: a short provider
+  // blurb never replaces TMDB's full story, and an Arabic reader gets Arabic first.
+  function fullestStory(server, tmdb) {
+    server = str(server).trim();
+    tmdb = str(tmdb).trim();
+    if (!server) return tmdb;
+    if (!tmdb) return server;
+    if (tmdbLang() === "ar") {
+      const ar = (t) => /[\u0600-\u06ff]/.test(t);
+      if (ar(server) !== ar(tmdb)) return ar(server) ? server : tmdb;
+    }
+    return tmdb.length > server.length ? tmdb : server;
+  }
+  // Only a real tagline is shown under the title: a short line that is not the
+  // story itself (some providers put the story or the cast in that field).
+  function realTagline(tag, story) {
+    tag = noTashkeel(tag).replace(/\s+/g, " ").trim().replace(/^["'\u201c\u201d]+|["'\u201c\u201d]+$/g, "");
+    if (!tag || tag.length > 140) return "";
+    const flat = str(story).replace(/\s+/g, " ");
+    if (flat && tag.length > 25 && flat.includes(tag.slice(0, 40))) return "";
+    if (/^(director|cast|starring)\s*:/i.test(tag)) return "";
+    return tag;
+  }
 
   async function detailsFor(token) {
     const entry = cached(token);
@@ -1583,7 +1625,6 @@
         runtime: parseInt(row.time || row.duration || 0, 10) || "",
         backdrop: str(row.backdrop_url || row.backdrop || row.backdrop_path || ""),
       };
-      if (row.director || row.actors) d.tagline = [row.director ? "Director: " + str(row.director) : "", row.actors ? "Cast: " + str(row.actors).slice(0, 140) : ""].filter(Boolean).join(" • ");
     }
     if ((entry.media === "vod" || entry.media === "series") && !row.local) {
       try {
@@ -1593,7 +1634,7 @@
           if (t.backdrop) d.backdrop = t.backdrop;
           if (t.portrait) d.portrait = t.portrait;
           if (t.poster && !d.poster) d.poster = t.poster;
-          if (!d.overview || d.overview.length < 25) d.overview = t.overview || d.overview;
+          d.overview = fullestStory(d.overview, t.overview);
           if (!d.genres || !d.genres.length) d.genres = t.genres;
           if (!d.rating) d.rating = t.rating;
           if (!d.runtime) d.runtime = t.runtime;
@@ -1602,6 +1643,8 @@
         }
       } catch (_) {}
     }
+    d.overview = noTashkeel(d.overview);
+    d.tagline = realTagline(d.tagline, d.overview);
     if (d.backdrop) entry.backdrop = d.backdrop;
     if (d.portrait) entry.portrait = d.portrait;
     if (d.poster && !c.art(row, entry.media)) entry.poster = d.poster;
