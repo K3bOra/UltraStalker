@@ -449,7 +449,7 @@ async function play(request, ticket, env) {
 
 /* TMDB lookups for artwork and details. The key stays here as a Worker
    secret (TMDB_KEY); the website only names the TMDB path it wants. */
-const TMDB_PATH = /^(search\/(movie|tv|multi)|movie\/\d{1,9}|tv\/\d{1,9}|tv\/\d{1,9}\/season\/\d{1,4}|person\/[1-9]\d{0,8}|find\/tt\d{4,10})$/;
+const TMDB_PATH = /^(search\/(movie|tv|multi)|movie\/\d{1,9}|tv\/\d{1,9}|tv\/\d{1,9}\/season\/\d{1,4}|(movie|tv)\/\d{1,9}\/(credits|aggregate_credits|recommendations|similar)|tv\/\d{1,9}\/season\/\d{1,4}\/(credits|aggregate_credits)|collection\/\d{1,9}|person\/[1-9]\d{0,8}|find\/tt\d{4,10})$/;
 async function tmdb(request, url, origin, env) {
   const key = String((env && env.TMDB_KEY) || "").trim();
   if (!key) return json({ error: "tmdb is not set up" }, 503, origin);
