@@ -1,16 +1,16 @@
 /* Ultra Stalker Web — language.
 
-   The page is built in English. In Arabic (the default) every text the page
+   The page is built in English (the default). In Arabic every text the page
    shows is translated as it appears: fixed labels by exact match, counters and
    generated lines by pattern. Switching language saves the choice and reloads. */
 (function () {
   "use strict";
   const KEY = "us-web-lang";
-  // The site is in English (Arabic text still shows in Cairo). The Arabic
-  // translation below is kept for later but is switched off.
-  const lang = "en";
+  // English is the program's language; Arabic is the second language, chosen with
+  // the ع / EN switch in the top bar (kept in this browser / program).
+  let lang = "en";
   try {
-    localStorage.removeItem(KEY);
+    lang = localStorage.getItem(KEY) === "ar" ? "ar" : "en";
   } catch (_) {}
   const AR = lang === "ar";
   document.documentElement.lang = lang;
@@ -106,6 +106,252 @@
     "⇩ Save backup file": "⇩ احفظ ملف الباك اب",
     "Nothing saved on this site yet. Load your receiver backup to bring your servers and Favorites here.": "لسه مفيش حاجة محفوظة هنا. ارفع باك اب الرسيفر عشان سيرفراتك ومفضلتك تيجي هنا.",
     "Checking this browser…": "بنشوف المتصفح…",
+    // The Windows program and the newer pages (English is the default; this is the Arabic side).
+    "sources": "مصدر",
+    "Portals": "البورتالات",
+    "Cinema": "سينما",
+    "Cinema look": "شكل السينما",
+    "Classic": "كلاسيك",
+    "Classic look": "الشكل الكلاسيك",
+    "Home": "الرئيسية",
+    "Live TV": "البث المباشر",
+    "Servers": "السيرفرات",
+    "Servers & Backup": "السيرفرات والباك أب",
+    "Minimise": "تصغير",
+    "Close": "قفل",
+    "Menu": "القايمة",
+    "Full screen": "ملء الشاشة",
+    "Full screen (F11)": "ملء الشاشة (F11)",
+    "Window (F11)": "نافذة (F11)",
+    "Exit full screen": "خروج من ملء الشاشة",
+    "Design & development": "تصميم وبرمجة",
+    "From anywhere": "من أي مكان",
+    "Welcome": "أهلاً بيك",
+    "Choose a source": "اختار مصدر",
+    "Choose a server": "اختار سيرفر",
+    "Backup": "باك اب",
+    "＋ Add": "＋ إضافة",
+    "Import Servers": "استيراد السيرفرات",
+    "Sections": "الأقسام",
+    "Categories": "الأقسام",
+    "Search Movies and Series…": "دوّر على فيلم أو مسلسل…",
+    "Search movies and series": "دوّر على فيلم أو مسلسل",
+    "Find": "دوّر",
+    "Find a channel": "دوّر على قناة",
+    "Find in this category": "دوّر في القسم ده",
+    "Find a folder": "دوّر على قسم",
+    "Stalker portals": "بورتالات ستالكر",
+    "Stalker": "ستالكر",
+    "Your sources,": "مصادرك",
+    "everywhere.": "في أي مكان",
+    "Choose a channel": "اختار قناة",
+    "Pick one from the list": "اختار واحدة من القايمة",
+    "No programme guide for this channel": "مفيش دليل برامج للقناة دي",
+    "Channel": "قناة",
+    "Channels": "القنوات",
+    "Channel unavailable": "القناة مش متاحة",
+    "All": "الكل",
+    "All categories": "كل الأقسام",
+    "All channels": "كل القنوات",
+    "All movies": "كل الأفلام",
+    "All series": "كل المسلسلات",
+    "All folders": "كل الأقسام",
+    "Items": "العناصر",
+    "Previous": "اللي قبلها",
+    "Next": "اللي بعدها",
+    "FEATURED": "مختارات",
+    "Cast": "الأبطال",
+    "Cast profile": "صفحة الممثل",
+    "Details": "التفاصيل",
+    "Overview": "القصة",
+    "Story": "القصة",
+    "Title": "العنوان",
+    "Trailer": "التريلر",
+    "MOVIE": "فيلم",
+    "Movie": "فيلم",
+    "SERIES": "مسلسل",
+    "Season": "الموسم",
+    "Seasons": "المواسم",
+    "Episode": "حلقة",
+    "Next season": "الموسم اللي بعده",
+    "Credits": "الأعمال",
+    "LIVE": "مباشر",
+    "▶ Play": "▶ تشغيل",
+    "Play now": "شغّل دلوقتي",
+    "Continue": "كمّل",
+    "CONTINUE": "كمّل",
+    "Continue watching": "كمّل المشاهدة",
+    "CONTINUE WATCHING": "كمّل المشاهدة",
+    "My list": "قايمتي",
+    "My movies": "أفلامي",
+    "My series": "مسلسلاتي",
+    "FROM YOUR FAVORITES": "من مفضلتك",
+    "Nothing here": "مفيش حاجة هنا",
+    "Add a server first": "ضيف سيرفر الأول",
+    "Open Servers to add your portal, Xtream line or playlist.": "افتح السيرفرات عشان تضيف البورتال أو اشتراك الـ Xtream أو القايمة.",
+    "The server did not answer": "السيرفر مردش",
+    "This server did not answer": "السيرفر ده مردش",
+    "No categories returned.": "مفيش أقسام.",
+    "Loading": "بيحمّل",
+    "An English description is unavailable for this title.": "مفيش وصف للعنوان ده.",
+    "Cancel": "إلغاء",
+    "Show in folder": "افتح الفولدر",
+    "Back to the big window": "رجوع للشاشة الكبيرة",
+    "Back to the big window (P)": "رجوع للشاشة الكبيرة (P)",
+    "Mini player": "الشاشة الصغيرة",
+    "Record": "تسجيل",
+    "Snapshot": "صورة",
+    "Next episode": "الحلقة اللي بعدها",
+    "Picture saved": "الصورة اتحفظت",
+    "Recording saved": "التسجيل اتحفظ",
+    "Nothing was recorded.": "مفيش حاجة اتسجّلت.",
+    "Sleep timer: playback stopped.": "مؤقت النوم وقّف التشغيل.",
+    "Restart now": "إعادة تشغيل دلوقتي",
+    "Later": "بعدين",
+    "Ultra engine": "محرك Ultra",
+    "the Ultra engine": "محرك Ultra",
+    "Preparing stream…": "بنجهز البث…",
+    "Checking the stream…": "بنشيّك على البث…",
+    "Playing here": "شغال هنا",
+    "Picture only": "صورة بس",
+    "PICTURE ONLY": "صورة بس",
+    "Quality": "الجودة",
+    "Fit": "ملائمة",
+    "Fill": "ملء",
+    "Stretch": "مط",
+    "Normal": "عادي",
+    "Fast": "سريع",
+    "Smooth": "ناعم",
+    "Auto": "تلقائي",
+    "Browser": "المتصفح",
+    "Track": "مسار",
+    "Arabic": "عربي",
+    "English": "إنجليزي",
+    "French": "فرنساوي",
+    "German": "ألماني",
+    "Italian": "إيطالي",
+    "Spanish": "إسباني",
+    "Turkish": "تركي",
+    "Russian": "روسي",
+    "Persian": "فارسي",
+    "Kurdish": "كردي",
+    "Sound (M)": "الصوت (M)",
+    "Full screen (F)": "ملء الشاشة (F)",
+    "Play / pause": "تشغيل وإيقاف",
+    "Stop": "إيقاف",
+    "Settings": "الإعدادات",
+    "Audio & subtitles": "الصوت والترجمة",
+    "Back 10 seconds": "رجوع 10 ثواني",
+    "Forward 10 seconds": "قدّام 10 ثواني",
+    "Next channel": "القناة اللي بعدها",
+    "Previous channel": "القناة اللي قبلها",
+    "Next channel (↓)": "القناة اللي بعدها (↓)",
+    "Previous channel (↑)": "القناة اللي قبلها (↑)",
+    "Pause (Space)": "إيقاف مؤقت (Space)",
+    "Play (Space)": "تشغيل (Space)",
+    "VLC isn't available": "VLC مش متاح",
+    "HLS playback is unavailable in this browser": "المتصفح ده مبيشغلش HLS",
+    "Live channel": "قناة مباشرة",
+    "Stream": "بث",
+    "stream unavailable": "البث مش متاح",
+    "Unavailable": "مش متاح",
+    "Add a server": "إضافة سيرفر",
+    "My servers": "سيرفراتي",
+    "Import a file": "استيراد ملف",
+    "Tip": "معلومة",
+    "Connection group": "مجموعة المصادر",
+    "Living Room": "الصالة",
+    "Choose a saved connection to edit or move it.": "اختار مصدر محفوظ عشان تعدّله أو تنقله.",
+    "Choose a saved connection…": "اختار مصدر محفوظ…",
+    "Connection saved.": "المصدر اتحفظ.",
+    "Content temporarily unavailable. Try again.": "المحتوى مش متاح دلوقتي. حاول تاني.",
+    "DUPLICATES": "المتكرر",
+    "M3U URL": "رابط M3U",
+    "Server URL": "رابط السيرفر",
+    "Mac": "الماك",
+    "Pass": "الباسورد",
+    "User": "المستخدم",
+    "Url": "الرابط",
+    "OFFLINE": "مش شغال",
+    "Ready": "جاهز",
+    "Saved connection": "مصدر محفوظ",
+    "Saved source group": "مجموعة المصادر المحفوظة",
+    "Saved sources": "المصادر المحفوظة",
+    "Saving…": "بيحفظ…",
+    "STATUS": "الحالة",
+    "Testing…": "بيختبر…",
+    "Update failed": "التحديث فشل",
+    "Server check progress": "تقدم فحص السيرفرات",
+    "Server check results": "نتيجة فحص السيرفرات",
+    "Unable to load connections": "مقدرناش نجيب المصادر",
+    "Checking…": "بيشيّك…",
+    "Working": "شغال",
+    "Expired": "منتهي",
+    "Blocked": "محظور",
+    "Inactive": "مش مفعّل",
+    "Pending": "لسه",
+    "Unreachable": "مش بيرد",
+    "Timed out": "خلص الوقت",
+    "Login rejected": "الدخول اترفض",
+    "Access denied": "ممنوع",
+    "Stream not confirmed": "البث مش مؤكد",
+    "Select": "اختار",
+    "Add": "إضافة",
+    "Saved": "اتحفظ",
+    "Reading": "بيقرا",
+    "Choose a server file under 5 MB.": "اختار ملف سيرفرات أقل من 5 ميجا.",
+    "The file could not be read.": "الملف مقدرناش نقراه.",
+    "Loaded": "اتحمّل",
+    "Loaded receiver backup:": "اتحمّل باك اب الرسيفر:",
+    "Preparing the backup…": "بنجهز الباك اب…",
+    "The backup could not be made.": "الباك اب مقدرناش نعمله.",
+    "This backup could not be read.": "الباك اب ده مقدرناش نقراه.",
+    "Remove failed": "المسح فشل",
+    "Could not load": "مقدرناش نحمّل",
+    "Choose a saved source first.": "اختار مصدر محفوظ الأول.",
+    "Choose Live, Movies or Series. Saved items appear below the icons.": "اختار البث المباشر أو الأفلام أو المسلسلات. الحاجات المحفوظة بتظهر تحت الأيقونات.",
+    "Choose Movies or Series": "اختار أفلام أو مسلسلات",
+    "Choose the exact provider copy": "اختار النسخة اللي عايزها",
+    "Choose the portal copy, then open seasons": "اختار النسخة، وبعدين افتح المواسم",
+    "Could not load more — tap to retry": "مقدرناش نحمّل أكتر — دوس عشان تحاول تاني",
+    "Details unavailable": "التفاصيل مش متاحة",
+    "Favorites unavailable": "المفضلة مش متاحة",
+    "Finding the first matches…": "بندوّر على أول النتايج…",
+    "Keep scrolling to load more": "كمّل نزول عشان يحمّل أكتر",
+    "Loading items…": "بيحمّل…",
+    "Loading more…": "بيحمّل أكتر…",
+    "No items": "مفيش حاجة",
+    "No matching Movies or Series.": "مفيش أفلام أو مسلسلات بالاسم ده.",
+    "No saved sources yet. Add a connection or load a receiver backup above.": "لسه مفيش مصادر محفوظة. ضيف مصدر أو ارفع باك اب الرسيفر من فوق.",
+    "Opening selected source…": "بيفتح المصدر…",
+    "Provider catalogue unavailable": "المحتوى مش متاح من السيرفر",
+    "Provider categories are unavailable right now": "أقسام السيرفر مش متاحة دلوقتي",
+    "Retrying…": "بيحاول تاني…",
+    "Search is unavailable right now.": "البحث مش متاح دلوقتي.",
+    "Search unavailable": "البحث مش متاح",
+    "Searching this selected source": "بيدوّر في المصدر ده",
+    "Searching this selected source…": "بيدوّر في المصدر ده…",
+    "Series information is unavailable right now. Seasons are still available below.": "معلومات المسلسل مش متاحة دلوقتي، بس المواسم موجودة تحت.",
+    "Source unavailable": "المصدر مش متاح",
+    "Unable to load accounts": "مقدرناش نجيب المصادر",
+    "Unable to load categories": "مقدرناش نجيب الأقسام",
+    "Unable to load items": "مقدرناش نجيب المحتوى",
+    "Unable to load saved sources.": "مقدرناش نجيب المصادر المحفوظة.",
+    "Unable to load seasons": "مقدرناش نجيب المواسم",
+    "Unable to update Favorites": "مقدرناش نحدّث المفضلة",
+    "Filter acting credits": "فلترة الأعمال التمثيلية",
+    "Profile language": "لغة المعلومات",
+    "Acting credits": "الأعمال التمثيلية",
+    "‹ Favorites": "‹ المفضلة",
+    "‹ Home": "‹ الرئيسية",
+    "‹ Cast profile": "‹ صفحة الممثل",
+    "‹ Back to title": "‹ رجوع للعنوان",
+    "Live TV, movies and series from your own servers, on your phone and computer.": "البث المباشر والأفلام والمسلسلات من سيرفراتك، على الموبايل والكمبيوتر.",
+    "Program": "البرنامج",
+    "Speed": "السرعة",
+    "Sleep timer": "مؤقت النوم",
+    "Shortcuts": "الاختصارات",
+    "Off": "إيقاف",
   };
   const RULES = [
     [/^(\d+) categories • (Live|Movies|Series)$/, (m) => m[1] + " قسم • " + MEDIA[m[2]]],
@@ -122,6 +368,24 @@
     [/^(\d+) saved sources?$/, (m) => m[1] + " مصدر محفوظ"],
     [/^(\d+) · Saved sources$/, (m) => m[1] + " · مصادر محفوظة"],
     [/^(\d+) sources? · (\d+) favorites?$/, (m) => m[1] + " مصدر · " + m[2] + " مفضلة"],
+    [/^(\d+) saved$/, (m) => m[1] + " محفوظ"],
+    [/^(\d+) saved ·$/, (m) => m[1] + " محفوظ ·"],
+    [/^(\d+) Seasons?$/, (m) => m[1] + " مواسم"],
+    [/^(\d+) titles?$/, (m) => m[1] + " عنوان"],
+    [/^(\d+) series$/, (m) => m[1] + " مسلسل"],
+    [/^(\d+) results?$/, (m) => m[1] + " نتيجة"],
+    [/^(\d+) of (\d+) loaded$/, (m) => m[1] + " من " + m[2]],
+    [/^(\d+) servers?$/, (m) => m[1] + " سيرفر"],
+    [/^(\d+) sources?$/, (m) => m[1] + " مصدر"],
+    [/^Trailer · (.+)$/, (m) => "التريلر · " + m[1]],
+    [/^Nothing found for “(.+)”\.$/, (m) => "مفيش نتايج لـ “" + m[1] + "”."],
+    [/^Episode (\d+)$/, (m) => "الحلقة " + m[1]],
+    [/^Season (\d+)$/, (m) => "الموسم " + m[1]],
+    [/^All (channel|movie|series) folders$/, (m) => "كل الأقسام"],
+    [/^Loading (.+)…$/, (m) => "بيحمّل " + m[1] + "…"],
+    [/^Web · V([\d.]+)$/, (m) => "الويب · V" + m[1]],
+    [/^Program · V([\d.]+)$/, (m) => "البرنامج · V" + m[1]],
+    [/^Ultra Stalker ([\d.]+) is ready$/, (m) => "نسخة جديدة " + m[1] + " جاهزة"],
   ];
   function tr(v) {
     const t = v.trim();
@@ -141,9 +405,22 @@
     const out = tr(n.nodeValue);
     if (out !== null && out !== n.nodeValue) n.nodeValue = out;
   }
+  // Hints too: search boxes, button tooltips and screen-reader labels.
+  const ATTRS = ["placeholder", "title", "aria-label"];
+  function attrs(el) {
+    if (!el.getAttribute || (el.closest && el.closest("[data-no-tr]"))) return;
+    for (const a of ATTRS) {
+      const v = el.getAttribute(a);
+      if (!v) continue;
+      const out = tr(v);
+      if (out !== null && out !== v) el.setAttribute(a, out);
+    }
+  }
   function walk(root) {
     if (root.nodeType === 3) return textNode(root);
     if (root.nodeType !== 1 || SKIP[root.nodeName]) return;
+    attrs(root);
+    root.querySelectorAll && root.querySelectorAll("[placeholder],[title],[aria-label]").forEach(attrs);
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let n;
     while ((n = w.nextNode())) textNode(n);
@@ -152,9 +429,10 @@
     new MutationObserver((list) => {
       for (const m of list) {
         if (m.type === "characterData") textNode(m.target);
+        else if (m.type === "attributes") attrs(m.target);
         else m.addedNodes.forEach(walk);
       }
-    }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
     document.addEventListener("DOMContentLoaded", () => walk(document.body));
   }
 
@@ -162,6 +440,7 @@
     lang,
     ar: AR,
     t: (en, ar) => (AR ? ar : en),
+    tr: (text) => tr(String(text || "")),
     set(next) {
       try {
         localStorage.setItem(KEY, next === "en" ? "en" : "ar");

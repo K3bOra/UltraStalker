@@ -19,6 +19,9 @@
   const START_TIMEOUT = 22000; // ms without a picture before moving on
   const STALL_LIMIT = 9000; // ms a live picture may freeze before reconnecting
   const MAX_RECONNECT = 4;
+  // One language at a time (English, or Arabic when the program is set to Arabic).
+  const AR = !!(window.USLang && window.USLang.ar);
+  const L = (en, ar) => (AR ? ar : en);
 
   const css = `
 .usp{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(4,3,2,.86);backdrop-filter:blur(14px);padding:18px}
@@ -947,7 +950,7 @@ body.usp-direct #playerSheet{display:none!important}
       n.className = "usp-note";
       stage.appendChild(n);
     }
-    n.innerHTML = `<span>${esc(en)}</span><span class="ar">${esc(ar)}</span><a class="usp-btn" href="${esc(vlcHref(current || {}))}">▶ VLC</a>`;
+    n.innerHTML = `<span>${esc(L(en, ar))}</span><a class="usp-btn" href="${esc(vlcHref(current || {}))}">▶ VLC</a>`;
     n.style.display = "flex";
     clearTimeout(note.t);
     note.t = setTimeout(() => (n.style.display = "none"), 12000);
@@ -1061,7 +1064,7 @@ body.usp-direct #playerSheet{display:none!important}
     if (!current) return;
     const n = (current._reconnects || 0) + 1;
     if (n > MAX_RECONNECT) return fail("dropped");
-    show('<div class="usp-spin"></div><small>Reconnecting… · بيعيد الاتصال</small>');
+    show('<div class="usp-spin"></div><small>' + L("Reconnecting…", "بيعيد الاتصال…") + '</small>');
     restart(Object.assign({}, current, { _reconnects: n, _why: why || "" }));
   }
   function restart(t) {
@@ -1141,13 +1144,13 @@ body.usp-direct #playerSheet{display:none!important}
     }
     const href = vlcHref(current);
     show(
-      `<b>Can't play here</b><div class="ar">${esc(ar)}</div><small>${esc(en)}</small>` +
+      `<b>${L("Can't play here", "مش هيشتغل هنا")}</b><small>${esc(L(en, ar))}</small>` +
         `<div class="usp-diag">${log.map((l) => "<div>" + esc(l) + "</div>").join("")}${server ? "<div>" + esc(server) + "</div>" : ""}</div>` +
-        `<div class="usp-acts"><button type="button" class="usp-btn" data-retry>↻ Try again · جرّب تاني</button><a class="usp-btn" href="${esc(href)}"${/^data:/.test(href) ? ' download="ultra-stalker.m3u"' : ""}>▶ VLC</a><button type="button" class="usp-btn" data-copy>Copy link · انسخ الرابط</button></div>`,
+        `<div class="usp-acts"><button type="button" class="usp-btn" data-retry>↻ ${L("Try again", "جرّب تاني")}</button><a class="usp-btn" href="${esc(href)}"${/^data:/.test(href) ? ' download="ultra-stalker.m3u"' : ""}>▶ VLC</a><button type="button" class="usp-btn" data-copy>Copy link · انسخ الرابط</button></div>`,
       true,
     );
     const copy = msg.querySelector("[data-copy]");
-    if (copy) copy.onclick = () => navigator.clipboard && navigator.clipboard.writeText(url).then(() => (copy.textContent = "Copied · اتنسخ"));
+    if (copy) copy.onclick = () => navigator.clipboard && navigator.clipboard.writeText(url).then(() => (copy.textContent = L("Copied", "اتنسخ")));
     const again = msg.querySelector("[data-retry]");
     if (again) again.onclick = () => restart(Object.assign({}, current, { _plan: null, _step: 0, _reconnects: 0, _log: [] }));
   }
@@ -1415,7 +1418,7 @@ body.usp-direct #playerSheet{display:none!important}
     if (!box.classList.contains("docked")) return close();
     stop();
     current = Object.assign({}, t, { _halted: true });
-    show(`<button type="button" class="usp-ic pp" style="pointer-events:auto;width:64px;height:64px" aria-label="Play">${I.play}</button><small>Stopped · متوقف</small>`);
+    show(`<button type="button" class="usp-ic pp" style="pointer-events:auto;width:64px;height:64px" aria-label="Play">${I.play}</button><small>${L("Stopped", "متوقف")}</small>`);
     const b = msg.querySelector(".pp");
     if (b) b.onclick = (e) => (e.stopPropagation(), resume());
     refresh();
@@ -1539,7 +1542,7 @@ body.usp-direct #playerSheet{display:none!important}
      broken stream, so stop the clock and ask for one tap. */
   function askTap(go) {
     clearTimeout(startTimer);
-    show('<button type="button" class="usp-ic pp" style="pointer-events:auto;width:72px;height:72px" aria-label="Play">' + I.play + '</button><small>Tap to play · دوس للتشغيل</small>');
+    show('<button type="button" class="usp-ic pp" style="pointer-events:auto;width:72px;height:72px" aria-label="Play">' + I.play + '</button><small>' + L("Tap to play", "دوس للتشغيل") + '</small>');
     const b = msg.querySelector(".pp");
     if (b)
       b.onclick = (e) => {

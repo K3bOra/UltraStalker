@@ -744,13 +744,13 @@
   }
 
   function langSwitch() {
-    // English only for now: no switch on the page.
-    return document.createComment("lang");
-    // eslint-disable-next-line no-unreachable
+    // English first; Arabic is the second language.
     const el = document.createElement("div");
     el.className = "dk-lang";
     el.setAttribute("data-no-tr", "");
-    el.innerHTML = `<button type="button" data-l="ar" class="${AR ? "on" : ""}" title="عربي">ع</button><button type="button" data-l="en" class="${AR ? "" : "on"}" title="English">EN</button>`;
+    el.setAttribute("role", "group");
+    el.setAttribute("aria-label", "Language");
+    el.innerHTML = `<span class="dk-lang-t">${T("Language", "اللغة")}</span><button type="button" data-l="en" class="${AR ? "" : "on"}" title="English">English</button><button type="button" data-l="ar" class="${AR ? "on" : ""}" title="العربية" lang="ar">العربية</button>`;
     el.addEventListener("click", (e) => {
       const b = e.target.closest("button[data-l]");
       if (b && window.USLang && b.dataset.l !== window.USLang.lang) window.USLang.set(b.dataset.l);
@@ -833,24 +833,27 @@
     const side = document.createElement("aside");
     side.className = "dk-side";
     side.innerHTML =
-      '<a class="dk-brand" href="index.html" title="Ultra Stalker"><img src="brand-logo-gold.webp" alt="Ultra Stalker"><span>' + T("From anywhere · من أي مكان", "من أي مكان · From anywhere") + '</span></a>' +
+      '<a class="dk-brand" href="index.html" title="Ultra Stalker"><img src="brand-logo-gold.webp" alt="Ultra Stalker"><span>' + T("From anywhere", "من أي مكان") + '</span></a>' +
       (BROWSE ? '<div class="dk-source" id="dkSource"><div class="dk-label">' + T("Source <span>المصدر</span>", "المصدر <span>Source</span>") + '</div></div>' : "") +
       '<nav class="dk-nav" id="dkNav">' +
-      NAV.map(([k, en, ar, ic]) => `<button type="button" data-go="${k}"><span class="dk-ic">${ic}</span><span class="dk-tx"><b>${T(en, ar)}</b><small>${T(ar, en)}</small></span></button>`).join("") +
+      NAV.map(([k, en, ar, ic]) => `<button type="button" data-go="${k}"><span class="dk-ic">${ic}</span><span class="dk-tx"><b>${T(en, ar)}</b></span></button>`).join("") +
       "</nav>" +
       '<div class="dk-sep"><i></i></div>' +
       '<nav class="dk-nav dk-tools">' +
-      `<a href="sources.html#connectionPanel" data-sec="connectionPanel"><span class="dk-ic">${ICON.plus}</span><span class="dk-tx"><b>${T("Add Connection", "إضافة مصدر")}</b><small>${T("إضافة مصدر", "Add Connection")}</small></span></a>` +
-      `<a href="sources.html#managerPanel" data-sec="managerPanel"><span class="dk-ic">${ICON.servers}</span><span class="dk-tx"><b>${T("Manage Servers", "إدارة السيرفرات")}</b><small>${T("إدارة السيرفرات", "Manage Servers")}</small></span></a>` +
-      `<a href="sources.html#importPanel" data-sec="importPanel"><span class="dk-ic">${ICON.importFile}</span><span class="dk-tx"><b>${T("Import Servers", "استيراد السيرفرات")}</b><small>${T("استيراد السيرفرات", "Import Servers")}</small></span></a>` +
-      `<a href="sources.html#backupPanel" data-sec="backupPanel"><span class="dk-ic">${ICON.backup}</span><span class="dk-tx"><b>${T("Backup &amp; Restore", "باك اب الرسيفر")}</b><small>${T("باك اب الرسيفر", "Backup &amp; Restore")}</small></span></a>` +
+      `<a href="sources.html#connectionPanel" data-sec="connectionPanel"><span class="dk-ic">${ICON.plus}</span><span class="dk-tx"><b>${T("Add Connection", "إضافة مصدر")}</b></span></a>` +
+      `<a href="sources.html#managerPanel" data-sec="managerPanel"><span class="dk-ic">${ICON.servers}</span><span class="dk-tx"><b>${T("Manage Servers", "إدارة السيرفرات")}</b></span></a>` +
+      `<a href="sources.html#importPanel" data-sec="importPanel"><span class="dk-ic">${ICON.importFile}</span><span class="dk-tx"><b>${T("Import Servers", "استيراد السيرفرات")}</b></span></a>` +
+      `<a href="sources.html#backupPanel" data-sec="backupPanel"><span class="dk-ic">${ICON.backup}</span><span class="dk-tx"><b>${T("Backup &amp; Restore", "باك اب الرسيفر")}</b></span></a>` +
       "</nav>" +
       '<div class="dk-credit"><small>' + T("Design &amp; development", "تصميم وتطوير") + "</small>" + '<b>Ahmed L-HadarY</b><span id="dkVer"></span></div>';
     document.body.appendChild(side);
     if (DESK) deskBar(side);
+    // The language switch lives in the side menu, under the logo, on every page.
+    if (DESK || BROWSE) side.querySelector(".dk-brand").after(langSwitch());
     if (!BROWSE) {
-      if (DESK) side.querySelector(".dk-brand").after(langSwitch());
-      else {
+      if (DESK) {
+        // already in the side menu
+      } else {
         const hero = document.querySelector(".hero");
         if (hero) hero.prepend(langSwitch());
       }
@@ -1390,14 +1393,15 @@
     const opt = $("browseAccount").selectedOptions[0];
     $("dkKicker").textContent = active && opt ? opt.textContent : "Ultra Stalker";
     let title = active ? T(ar[go], names[go]) : T("Welcome", "أهلاً بيك");
-    let sub = active ? T(names[go], ar[go]) : T("أهلاً بيك", "Welcome");
+    // One language: the subtitle never repeats the title in the other language.
+    let sub = "";
     if (active && visible("personStage")) title = T("Cast profile", "صفحة الممثل");
     if (active && visible("itemsStage")) {
       // eslint-disable-next-line no-undef
       const cat = typeof activeCategory !== "undefined" && activeCategory ? activeCategory.title : "";
       const shown = $("itemsTitle").textContent;
       title = splitName(cat || (shown && shown !== "Items" ? shown : "")).name || title;
-      sub = T(ar[go] + " · " + names[go], names[go] + " · " + ar[go]);
+      sub = T(ar[go], names[go]);
     }
     $("dkTitle").textContent = title;
     $("dkSub").textContent = sub;
