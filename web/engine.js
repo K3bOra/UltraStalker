@@ -1768,6 +1768,101 @@
     return out;
   };
 
+  /* The Information card: everything worth knowing about one title, in one call. */
+  API["browse/info"] = async (url) => {
+    const token = q(url, "item");
+    const { entry, d } = await detailsFor(token);
+    const row = entry.item;
+    const tv = entry.media === "series";
+    const base = d.tmdb || null;
+    let t = null;
+    if (base && base.id) {
+      t = await tmdbGet((tv ? "tv/" : "movie/") + base.id, { language: "en-US", append_to_response: tv ? "credits,content_ratings,external_ids" : "credits,release_dates,external_ids" }).catch(() => null);
+    }
+    const crew = (t && t.credits && t.credits.crew) || [];
+    const names = (list, n) => [...new Set(list.map((x) => str(x.name)).filter(Boolean))].slice(0, n);
+    const directors = tv ? names((t && t.created_by) || [], 3) : names(crew.filter((c) => c.job === "Director"), 3);
+    const writers = names(crew.filter((c) => c.department === "Writing" && /^(Screenplay|Writer|Story|Novel|Author)$/.test(c.job)), 3);
+    let age = str(row.age || row.age_rating || row.mpaa || row.certification).trim();
+    if (!age && t) {
+      const want = (list, pick) => {
+        const by = (cc) => list.find((x) => x.iso_3166_1 === cc);
+        for (const cc of ["US", "GB", "EG", "SA", "AE"]) {
+          const hit = by(cc);
+          const v = hit && pick(hit);
+          if (v) return v;
+        }
+        for (const x of list) {
+          const v = pick(x);
+          if (v) return v;
+        }
+        return "";
+      };
+      if (tv) age = want((t.content_ratings && t.content_ratings.results) || [], (x) => str(x.rating));
+      else age = want((t.release_dates && t.release_dates.results) || [], (x) => str(((x.release_dates || []).find((r) => str(r.certification)) || {}).certification));
+    }
+    const money = (n) => (n > 0 ? "$" + (n >= 1e9 ? (n / 1e9).toFixed(2).replace(/\.?0+$/, "") + "B" : (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M") : "");
+    const ex = EXTRAS.get(token) || {};
+    return {
+      ok: true,
+      item: token,
+      media: entry.media,
+      title: str(row.name || row.title),
+      raw_title: str(row._raw_name || row.name || row.title),
+      logo: (base && base.logo) || ex.logo || "",
+      backdrop: d.backdrop || (base && base.backdrop) || "",
+      poster: (base && base.poster) || "",
+      tagline: d.tagline || "",
+      overview: d.overview || "",
+      genres: d.genres || [],
+      year: d.year || "",
+      imdb: num(row.rating_imdb),
+      tmdb: t ? Math.round((t.vote_average || 0) * 10) / 10 : (base && base.rating) || 0,
+      tmdb_votes: (t && t.vote_count) || 0,
+      age,
+      runtime: parseInt(d.runtime, 10) || (t && (t.runtime || (t.episode_run_time || [])[0])) || 0,
+      release: str((t && (t.release_date || t.first_air_date)) || row.releaseDate || row.release_date || ""),
+      last_air: str((t && t.last_air_date) || ""),
+      status: str((t && t.status) || ""),
+      seasons: (t && t.number_of_seasons) || 0,
+      episodes: (t && t.number_of_episodes) || 0,
+      directors,
+      writers,
+      countries: ((t && (t.production_countries || [])) || []).map((c) => str(c.name)).filter(Boolean).slice(0, 3),
+      languages: ((t && t.spoken_languages) || []).map((l) => str(l.english_name || l.name)).filter(Boolean).slice(0, 3),
+      studios: (((t && (tv ? t.networks : t.production_companies)) || []).map((c) => str(c.name)).filter(Boolean)).slice(0, 3),
+      budget: money((t && t.budget) || 0),
+      revenue: money((t && t.revenue) || 0),
+      imdb_id: str((t && t.external_ids && t.external_ids.imdb_id) || (t && t.imdb_id) || row.imdb_id || ""),
+      cast: (base && base.cast) || [],
+    };
+  };
+
+  /* A movie's running time for its poster card: the server's own when it has one,
+     else TMDB's (the same lookup the details page uses, so it is cached for both). */
+  function minutesOf(v) {
+    const t = str(v).trim();
+    if (!t) return 0;
+    const hms = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(t);
+    if (hms) return hms[3] !== undefined ? +hms[1] * 60 + +hms[2] : +hms[1] * 60 + +hms[2] > 300 ? +hms[1] : +hms[1] * 60 + +hms[2];
+    const hm = /(\d+)\s*h(?:ours?)?\s*(\d+)?/i.exec(t);
+    if (hm) return +hm[1] * 60 + (+hm[2] || 0);
+    const n = parseInt(t, 10);
+    return n > 0 && n < 600 ? n : n >= 600 && n < 36000 ? Math.round(n / 60) : 0;
+  }
+  API["browse/runtime"] = async (url) => {
+    const token = q(url, "item");
+    const entry = cached(token);
+    if (entry.media !== "vod") return { ok: true, runtime: 0 };
+    const row = entry.item;
+    let m = minutesOf(row.time || row.duration || row.runtime || row.episode_run_time);
+    if (!m && !row.local) {
+      const t = await tmdbLookup(str(row._raw_name || row.name || row.title), yearOf(row.year || row.releaseDate || row.release_date), "vod").catch(() => null);
+      m = (t && parseInt(t.runtime, 10)) || 0;
+    }
+    return { ok: true, runtime: m };
+  };
+
   API["browse/season-count"] = async (url) => {
     const token = q(url, "item");
     const entry = cached(token);
