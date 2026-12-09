@@ -556,9 +556,9 @@
     document.body.classList.toggle("dk-rails-on", on);
     if (!on) return;
     const label = media === "vod" ? "Movies" : "Series";
-    const ready = / categories • (Movies|Series)$/.test($("browseStatus").textContent || "");
+    const ready = catsShown(label);
     const box0 = $("dkRails");
-    if (!ready || !$("browseStatus").textContent.endsWith("• " + label)) {
+    if (!ready) {
       // The other section's categories are still on screen: hide the old rails until ours arrive.
       if (box0 && rails.media !== media) box0.classList.add("dk-rails-wait");
       return;
@@ -654,6 +654,15 @@
 
   /* ------------------------------------------------ computer: Live opens straight into the TV screen */
   const live = { auto: "" };
+  /* "12 categories • Movies" is on the status line (also when it was put into Arabic). */
+  function catsShown(section) {
+    const t = ($("browseStatus").textContent || "").trim();
+    if (new RegExp("^\\d+ categories • " + section + "$").test(t)) return true;
+    const L = window.USLang;
+    if (!L || !L.ar || !L.tr) return false;
+    const want = String(L.tr("1 categories • " + section) || "").replace(/^1/, "");
+    return !!want && /^\d+/.test(t) && t.endsWith(want);
+  }
   const SECTION = { itv: "Live", vod: "Movies", series: "Series" };
   const catKey = (media, account) => (media === "itv" ? "us-web-livecat:" : "us-web-cat:" + media + ":") + account;
   function liveSync() {
@@ -662,7 +671,7 @@
     const account = $("browseAccount").value;
     if (!account || !SECTION[media]) return;
     // Wait until this section's categories themselves are on screen (not the previous section's).
-    if (!new RegExp(" categories • " + SECTION[media] + "$").test($("browseStatus").textContent || "")) return;
+    if (!catsShown(SECTION[media])) return;
     const cats = [...document.querySelectorAll("#browseCategories .category")];
     // On the computer Live never shows the bare category grid: open a category straight away
     // (the remembered one). Debounced, and re-checked, because the page may reload its
@@ -678,7 +687,8 @@
         try {
           want = localStorage.getItem(catKey(media, account)) || "";
         } catch (_) {}
-        const el = now.find((c) => (c.dataset.categoryId || "*") === want) || now[0];
+        // the remembered folder, else the first real one (not Recently Added / Watched)
+        const el = now.find((c) => (c.dataset.categoryId || "*") === want) || now.find((c) => !c.dataset.special) || now[0];
         // eslint-disable-next-line no-undef
         if (el && typeof openCategory === "function") openCategory(railRow(el), false);
       }, 180);
@@ -700,6 +710,8 @@
         cats
           .map((c) => {
             const r = railRow(c);
+            // Recently Added / Watched / Recent Channels: gold, with their own icon
+            if (c.dataset.special) return `<button type="button" class="sp" data-cat="${esc(r.id)}"><img alt="" src="ui/gold/${c.dataset.special === "history" ? "history" : "added"}.svg"><span dir="auto">${esc((c.querySelector(".category-title") || {}).textContent || r.title)}</span></button>`;
             // Movies / Series: the category's whole name as the server has it ("4K Movies")
             if (media !== "itv") return `<button type="button" data-cat="${esc(r.id)}"><span dir="auto">${esc(r.id === "*" && AR ? "الكل" : plain(r.title) || r.title)}</span></button>`;
             const n = splitName(r.title);

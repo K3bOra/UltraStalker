@@ -130,10 +130,10 @@
       .sort((a, b) => versionRank(a.v) - versionRank(b.v) || a.i - b.i)
       .slice(0, 6);
   }
-  function pool(jobs, size, gen) {
+  function pool(jobs, size, gen, place) {
     let next = 0;
     const run = async () => {
-      while (next < jobs.length && gen === state.gen) await jobs[next++]();
+      while (next < jobs.length && gen === place.gen()) await jobs[next++]();
     };
     return Promise.all(Array.from({ length: size }, run));
   }
@@ -145,16 +145,32 @@
     return { id: r.id, kind, title: String(r.title || r.name || ""), original_title: String(r.original_title || r.original_name || ""),
       year: date.slice(0, 4), poster: r.poster_path ? IMG + "w342" + r.poster_path : "", vote: Math.round((r.vote_average || 0) * 10) / 10, date };
   }
+  // the title itself with its recommendations and similar titles (one request, shared)
+  function base(kind, id) {
+    const key = "b" + kind + id;
+    if (!LISTS.has(key)) LISTS.set(key, tmdb(kind + "/" + id, { language: "en-US", append_to_response: "recommendations,similar" }).catch(() => null));
+    return LISTS.get(key);
+  }
+  // the other parts by name, for a relay that does not pass collection/… yet
+  async function partsByName(name, ownId) {
+    const want = norm(name);
+    if (!want) return [];
+    const r = await tmdb("search/movie", { query: name, language: "en-US", include_adult: "false" }).catch(() => null);
+    return ((r && r.results) || []).filter((x) => x && !x.adult && (x.id === ownId || (x.vote_count || 0) >= 40) && norm(x.title || "").startsWith(want)).map((x) => tmdbRow(x, "movie"));
+  }
   function collectionOf(id) {
     const key = "c" + id;
     if (!LISTS.has(key)) LISTS.set(key, (async () => {
-      const m = await tmdb("movie/" + id, { language: "en-US" });
-      const cid = m && m.belongs_to_collection && m.belongs_to_collection.id;
-      if (!cid) return null;
-      const c = await tmdb("collection/" + cid, { language: "en-US" });
-      if (!c || !Array.isArray(c.parts) || c.parts.length < 2) return null;
-      const parts = c.parts.map((p) => tmdbRow(p, "movie")).sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
-      return { name: String(c.name || "").replace(/\s*[-:–]?\s*collection\s*$/i, "").trim(), parts };
+      const m = await base("movie", id);
+      const bc = m && m.belongs_to_collection;
+      if (!bc || !bc.id) return null;
+      const name = String(bc.name || "").replace(/\s*[-:–]?\s*collection\s*$/i, "").trim();
+      const c = await tmdb("collection/" + bc.id, { language: "en-US" }).catch(() => null);
+      let parts = c && Array.isArray(c.parts) ? c.parts.map((p) => tmdbRow(p, "movie")) : await partsByName(name, id);
+      if (!parts.some((p) => p.id === id) && m) parts.push(tmdbRow(m, "movie"));
+      if (parts.length < 2) return null;
+      parts = parts.sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
+      return { name: String((c && c.name) || name).replace(/\s*[-:–]?\s*collection\s*$/i, "").trim(), parts };
     })());
     return LISTS.get(key);
   }
@@ -163,9 +179,11 @@
     if (!LISTS.has(key)) LISTS.set(key, (async () => {
       const out = [];
       const seen = new Set([id]);
+      // one request: the title with its recommendations and similar titles appended
+      const all = await base(kind, id);
       for (const path of ["recommendations", "similar"]) {
         if (out.length >= 16) break;
-        const r = await tmdb(kind + "/" + id + "/" + path, { language: "en-US", page: 1 });
+        const r = all && all[path];
         ((r && r.results) || []).forEach((x) => {
           if (!x || seen.has(x.id) || !x.poster_path || (x.vote_count || 0) < 15 || x.adult || out.length >= 24) return;
           seen.add(x.id);
@@ -178,6 +196,8 @@
   }
 
   /* --------------------------------------------------------------- the rows */
+  // A "place" is where the rows go: the classic details page, or the Cinema look.
+  // place = { gen, put(box), open(copy, media), here() }
   const state = { gen: 0, item: "", rows: {} };
   function shortTitle(title, collection) {
     const base = String(collection || "").trim();
@@ -187,36 +207,30 @@
     }
     return title;
   }
-  function section(stage, id, title) {
-    let box = $(id);
+  function section(place, id, title) {
+    let box = place.find(id);
     if (!box) {
       box = document.createElement("section");
-      box.id = id;
+      box.dataset.usm = id;
       box.className = "usm-row";
       box.innerHTML = '<div class="usm-head"><h4></h4><span class="usm-status"></span></div><div class="usm-track"></div>';
-      const rows = stage.querySelectorAll(".usm-row");
-      const anchor = rows.length ? rows[rows.length - 1] : stage.querySelector(".seasons-panel") || stage.querySelector(".series-cinematic");
-      anchor.after(box);
+      place.put(box);
     }
     box.querySelector("h4").textContent = title;
     box.hidden = false;
     return box;
   }
   function clearRows() {
-    document.querySelectorAll(".usm-row").forEach((n) => n.remove());
+    document.querySelectorAll(".usm-row:not(.usm-cine)").forEach((n) => n.remove());
   }
   function open(card) {
     const entry = card._entry;
     if (!entry) return;
-    if (entry.here) return window.scrollTo({ top: 0, behavior: "smooth" });
+    if (entry.here) return card._place.here();
     const hit = entry.hits && entry.hits[entry.vi || 0];
     if (!hit) return flash(card, entry.looking ? T("Still looking on the server…", "لسه بيدور عليه في السيرفر…") : T("This one is not on the server", "ده مش موجود على السيرفر"));
     try {
-      // eslint-disable-next-line no-undef
-      if (entry.part.kind === "tv") openSeries(hit.copy, "items", true);
-      // eslint-disable-next-line no-undef
-      else openMovie(hit.copy, "items", true);
-      window.scrollTo({ top: 0 });
+      card._place.open(hit.copy, entry.part.kind === "tv" ? "series" : "vod");
     } catch (e) {
       console.error(e);
     }
@@ -255,7 +269,7 @@
       ver.title = T("Switch version", "غيّر النسخة");
     }
   }
-  function card(entry, collectionName) {
+  function card(place, entry, collectionName) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "usm-card";
@@ -268,6 +282,7 @@
       `<span class="usm-ver" role="button" tabindex="0" hidden></span>` +
       `</span><b class="usm-title" dir="auto">${esc(title)}</b><small class="usm-meta" dir="ltr"></small>`;
     b._entry = entry;
+    b._place = place;
     b.addEventListener("click", (ev) => {
       if (ev.target.closest(".usm-ver")) {
         ev.stopPropagation();
@@ -284,15 +299,16 @@
     return b;
   }
 
-  async function buildCollection(stage, ex, gen) {
+  async function buildCollection(place, ex) {
+    const gen = place.gen();
     const col = await collectionOf(ex.tmdb);
-    if (!col || gen !== state.gen) return;
-    const box = section(stage, "usmCollection", T("Collection", "السلسلة") + (col.name ? " · " + col.name : ""));
+    if (!col || gen !== place.gen()) return;
+    const box = section(place, "usmCollection", T("Collection", "السلسلة") + (col.name ? " · " + col.name : ""));
     const track = box.querySelector(".usm-track");
     track.innerHTML = "";
     const status = box.querySelector(".usm-status");
     const entries = col.parts.map((part) => ({ part, here: part.id === ex.tmdb, looking: part.id !== ex.tmdb }));
-    entries.forEach((e) => track.appendChild(card(e, col.name)));
+    entries.forEach((e) => track.appendChild(card(place, e, col.name)));
     const cards = [...track.children];
     const update = () => {
       const left = entries.filter((e) => e.looking).length;
@@ -305,17 +321,18 @@
       if (!e.looking) return;
       e.hits = await findOnServer(e.part, "vod");
       e.looking = false;
-      if (gen !== state.gen) return;
+      if (gen !== place.gen()) return;
       paint(cards[i]);
       update();
-    }), 2, gen);
+    }), 2, gen, place);
     return col;
   }
-  async function buildSimilar(stage, ex, gen, skip) {
+  async function buildSimilar(place, ex, skip) {
+    const gen = place.gen();
     const kind = ex.media === "series" ? "tv" : "movie";
     const media = ex.media === "series" ? "series" : "vod";
     const list = (await similarOf(ex.tmdb, kind)).filter((p) => !skip.has(p.id));
-    if (!list.length || gen !== state.gen) return;
+    if (!list.length || gen !== place.gen()) return;
     const title = kind === "tv" ? T("More series like this", "مسلسلات شبهه") : T("More like this", "أفلام شبهه");
     let box = null;
     const found = [];
@@ -323,37 +340,61 @@
     await pool(list.map((part, rank) => async () => {
       if (found.length >= MAX_SIMILAR) return;
       const hits = await findOnServer(part, media);
-      if (gen !== state.gen || !hits.length || found.length >= MAX_SIMILAR) return;
+      if (gen !== place.gen() || !hits.length || found.length >= MAX_SIMILAR) return;
       const entry = { part, hits, vi: 0, rank };
       found.push(entry);
       found.sort((a, b) => a.rank - b.rank);
       if (!box) {
-        box = section(stage, "usmSimilar", title);
+        box = section(place, "usmSimilar", title);
         box.querySelector(".usm-status").textContent = T("Looking on the server…", "بيدور في السيرفر…");
       }
       const track = box.querySelector(".usm-track");
-      const el = card(entry, "");
+      const el = card(place, entry, "");
       const after = found.indexOf(entry);
       track.insertBefore(el, track.children[after] || null);
-    }), 2, gen);
-    if (gen === state.gen) status();
+    }), 2, gen, place);
+    if (gen === place.gen()) status();
+  }
+  async function buildAll(place, ex) {
+    const skip = new Set([ex.tmdb]);
+    if (ex.media === "vod") {
+      const col = await buildCollection(place, ex);
+      if (col) col.parts.forEach((p) => skip.add(p.id));
+    }
+    await buildSimilar(place, ex, skip);
   }
 
+  // the classic details page
+  function classicPlace(stage, gen) {
+    return {
+      gen: () => state.gen,
+      find: (id) => stage.querySelector('.usm-row[data-usm="' + id + '"]'),
+      put(box) {
+        const rows = stage.querySelectorAll(".usm-row");
+        const anchor = rows.length ? rows[rows.length - 1] : stage.querySelector(".seasons-panel") || stage.querySelector(".series-cinematic");
+        if (anchor) anchor.after(box);
+        else stage.appendChild(box);
+      },
+      open(copy, media) {
+        // eslint-disable-next-line no-undef
+        if (media === "series") openSeries(copy, "items", true);
+        // eslint-disable-next-line no-undef
+        else openMovie(copy, "items", true);
+        window.scrollTo({ top: 0 });
+      },
+      here: () => window.scrollTo({ top: 0, behavior: "smooth" }),
+    };
+  }
   async function onDetails(ex) {
     if (!ex || (ex.media !== "vod" && ex.media !== "series")) return;
-    if (state.item === ex.item && state.tmdb === ex.tmdb && document.querySelector(".usm-row")) return;
-    const gen = ++state.gen;
+    if (state.item === ex.item && state.tmdb === ex.tmdb && document.querySelector(".usm-row:not(.usm-cine)")) return;
+    ++state.gen;
     state.item = ex.item;
     state.tmdb = ex.tmdb;
     clearRows();
     const stage = $(ex.media === "series" ? "seasonsStage" : "movieStage");
     if (!stage || !ex.tmdb) return;
-    const skip = new Set([ex.tmdb]);
-    if (ex.media === "vod") {
-      const col = await buildCollection(stage, ex, gen);
-      if (col) col.parts.forEach((p) => skip.add(p.id));
-    }
-    if (gen === state.gen) buildSimilar(stage, ex, gen, skip);
+    buildAll(classicPlace(stage), ex);
   }
 
   /* ------------------------------------------------------ upcoming episodes */
@@ -465,5 +506,35 @@
 `;
   document.head.appendChild(css);
 
-  window.USMore = { norm, sameTitle, versionOf, versionLabel, versionRank, airWords };
+  /* The Cinema look draws the same rows in its own page:
+     USMore.rows(container, { media, tmdb }, { open(copy, media), here(), alive() }) */
+  function rows(container, ex, opts) {
+    if (!container || !ex || !ex.tmdb || (ex.media !== "vod" && ex.media !== "series")) return;
+    let gen = 0;
+    const place = {
+      gen: () => (opts.alive && !opts.alive() ? -1 : gen),
+      find: (id) => container.querySelector('.usm-row[data-usm="' + id + '"]'),
+      put(box) {
+        box.classList.add("usm-cine");
+        const order = ["usmCollection", "usmSimilar"];
+        const after = [...container.querySelectorAll(".usm-row")].find((r) => order.indexOf(r.dataset.usm) > order.indexOf(box.dataset.usm));
+        container.insertBefore(box, after || null);
+      },
+      open: (copy, media) => opts.open(copy, media),
+      here: () => (opts.here ? opts.here() : 0),
+    };
+    return buildAll(place, ex);
+  }
+  // upcoming (not yet released) episodes of one season, for the Cinema look
+  async function upcoming(tmdbId, season, last) {
+    if (!tmdbId || !season) return [];
+    const key = tmdbId + ":" + season;
+    if (!SEASONS.has(key)) SEASONS.set(key, tmdb("tv/" + tmdbId + "/season/" + season, { language: AR ? "ar" : "en-US" }));
+    const data = await SEASONS.get(key);
+    if (!data || !Array.isArray(data.episodes)) return [];
+    const limit = today().getTime() - 30 * DAY;
+    return data.episodes.filter((e) => e.episode_number > last && (!e.air_date || new Date(e.air_date + "T00:00:00").getTime() >= limit)).slice(0, 6)
+      .map((e) => ({ n: e.episode_number, name: String(e.name || ""), still: e.still_path ? IMG + "w500" + e.still_path : "", words: airWords(e.air_date) }));
+  }
+  window.USMore = { norm, sameTitle, versionOf, versionLabel, versionRank, airWords, rows, upcoming };
 })();

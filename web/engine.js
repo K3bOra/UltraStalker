@@ -995,13 +995,13 @@
           let bd = row.backdrop_path || row.backdrop || "";
           if (Array.isArray(bd)) bd = bd[0] || "";
           const url = this.streamUrl("vod", sid, ext);
-          return { id: "xt-vod-" + sid, movie_id: "xt-vod-" + sid, stream_id: sid, name: cleanTitle(rawName), title: cleanTitle(rawName), _raw_name: rawName, cmd: url, url, logo: cover, logo_url: cover, cover, cover_url: cover, poster: cover, poster_url: cover, backdrop: str(bd), backdrop_url: str(bd), genre: group, category: group, category_id: group, _xtream_category_id: c, rating: row.rating || row.rating_5based || "", rating_imdb: row.rating_imdb || row.rating || "", year: row.year || row.releaseDate || row.release_date || "", tmdb_id: row.tmdb_id || row.tmdb || "", imdb_id: row.imdb_id || "", plot: row.plot || row.description || "", container_extension: ext, _xtream: true, _xtream_kind: "vod" };
+          return { added: row.added || "", id: "xt-vod-" + sid, movie_id: "xt-vod-" + sid, stream_id: sid, name: cleanTitle(rawName), title: cleanTitle(rawName), _raw_name: rawName, cmd: url, url, logo: cover, logo_url: cover, cover, cover_url: cover, poster: cover, poster_url: cover, backdrop: str(bd), backdrop_url: str(bd), genre: group, category: group, category_id: group, _xtream_category_id: c, rating: row.rating || row.rating_5based || "", rating_imdb: row.rating_imdb || row.rating || "", year: row.year || row.releaseDate || row.release_date || "", tmdb_id: row.tmdb_id || row.tmdb || "", imdb_id: row.imdb_id || "", plot: row.plot || row.description || "", container_extension: ext, _xtream: true, _xtream_kind: "vod" };
         }
         const sid = row.series_id, rawName = str(row.name) || "Series";
         const cover = str(row.cover_tmdb || row.cover_big || row.cover || row.stream_icon || row.movie_image);
         let bd = row.backdrop_path || row.backdrop || "";
         if (Array.isArray(bd)) bd = bd[0] || "";
-        return { id: "xt-series-" + sid, series_id: str(sid), movie_id: "xt-series-" + sid, name: cleanTitle(rawName), title: cleanTitle(rawName), _raw_name: rawName, genre: group, category: group, category_id: group, _xtream_category_id: c, logo: cover, cover, cover_url: cover, poster: cover, poster_url: cover, backdrop: str(bd), backdrop_url: str(bd), rating: row.rating || row.rating_5based || "", rating_imdb: row.rating_imdb || row.rating || "", year: row.year || row.releaseDate || row.release_date || "", tmdb_id: row.tmdb_id || row.tmdb || "", imdb_id: row.imdb_id || "", plot: row.plot || "", season_count: suppliedSeasonCount(row), _m3u_series: true, _xtream: true, _xtream_kind: "series" };
+        return { added: row.last_modified || row.added || "", id: "xt-series-" + sid, series_id: str(sid), movie_id: "xt-series-" + sid, name: cleanTitle(rawName), title: cleanTitle(rawName), _raw_name: rawName, genre: group, category: group, category_id: group, _xtream_category_id: c, logo: cover, cover, cover_url: cover, poster: cover, poster_url: cover, backdrop: str(bd), backdrop_url: str(bd), rating: row.rating || row.rating_5based || "", rating_imdb: row.rating_imdb || row.rating || "", year: row.year || row.releaseDate || row.release_date || "", tmdb_id: row.tmdb_id || row.tmdb || "", imdb_id: row.imdb_id || "", plot: row.plot || "", season_count: suppliedSeasonCount(row), _m3u_series: true, _xtream: true, _xtream_kind: "series" };
       });
     }
     async list(media, category) {
@@ -1377,11 +1377,99 @@
   });
   API["browse/ownership"] = () => ({ ok: true });
 
+  /* ----------------------------------- Recently Added and Watched folders
+     Like the receiver: two folders at the top of Live, Movies and Series.
+     Watched (Recent Channels in Live) is kept on this computer per server;
+     Recently Added is what the server added in the last 30 days. */
+  const WATCHED = "us:watched", ADDED = "us:added";
+  const HIST_KEY = "us-watch-history-v1";
+  const ADDED_LABELS = new Set(["recently added", "newly added", "latest additions", "new additions", "new movies", "new series",
+    "vod recently added", "movies recently added", "series recently added", "المضاف حديثا", "اضيف حديثا", "الاضافات الجديده",
+    "احدث الاضافات", "افلام مضافه حديثا", "مسلسلات مضافه حديثا", "المضافه حديثا", "جديد الافلام", "جديد المسلسلات", "احدث الافلام", "احدث المسلسلات"]);
+  const labelKey = (t) => tmdbNorm(t);
+  function history() {
+    try {
+      return JSON.parse(localStorage.getItem(HIST_KEY) || "{}") || {};
+    } catch (_) {
+      return {};
+    }
+  }
+  function noteWatched(entry) {
+    try {
+      let media = entry.media, row = entry.item;
+      if (media === "episode") {
+        const season = cached(entry.parent);
+        row = cached(season.parent).item;
+        media = "series";
+      }
+      if (!MEDIA.includes(media) || !row) return;
+      const all = history();
+      const key = entry.account + "|" + media;
+      const id = sortedJson(identity(media, row));
+      const list = (all[key] || []).filter((x) => x.k !== id);
+      list.unshift({ k: id, row, at: Date.now() });
+      all[key] = list.slice(0, 60);
+      localStorage.setItem(HIST_KEY, JSON.stringify(all));
+    } catch (_) {}
+  }
+  function watchedRows(account, media) {
+    return (history()[account + "|" + media] || []).map((x) => x.row).filter(Boolean);
+  }
+  function stampOf(row) {
+    for (const f of ["added", "added_at", "date_added", "time_added", "created_at", "last_modified", "_provider_added"]) {
+      const v = row && row[f];
+      if (v == null || v === "") continue;
+      if (/^\d{9,13}$/.test(String(v).trim())) {
+        const n = Number(v);
+        return n > 1e11 ? n : n * 1000;
+      }
+      const t = Date.parse(String(v).replace(" ", "T"));
+      if (Number.isFinite(t)) return t;
+    }
+    return 0;
+  }
+  const ADDED_CACHE = new Map();
+  async function addedRows(account, p, media) {
+    const key = account + "|" + media;
+    const hit = ADDED_CACHE.get(key);
+    if (hit && Date.now() - hit.at < 3600e3) return hit.rows;
+    const c = client(p);
+    let rows = [];
+    if (c instanceof Xtream) rows = await c.list(media, "*");
+    else if (c instanceof Stalker) {
+      for (let page = 1; page <= 4; page++) {
+        const params = c.listParams(media, "*", page);
+        params.sortby = "added";
+        const batch = Stalker.rows(await c.call(params).catch(() => null));
+        if (!batch.length) break;
+        rows.push(...batch);
+        const stamps = batch.map(stampOf).filter(Boolean);
+        if (stamps.length && Math.max(...stamps) < Date.now() - 30 * 864e5) break;
+      }
+    }
+    const dated = rows.map((r) => [stampOf(r), r]).filter((x) => x[0] > 0 && x[0] < Date.now() + 864e5).sort((a, b) => b[0] - a[0]);
+    let out = dated.filter((x) => x[0] >= Date.now() - 30 * 864e5).map((x) => x[1]);
+    if (!out.length) out = dated.slice(0, 60).map((x) => x[1]);
+    if (!out.length && c instanceof Stalker) out = rows.slice(0, 2 * PAGE); // already newest first
+    ADDED_CACHE.set(key, { at: Date.now(), rows: out });
+    return out;
+  }
+
   API["browse/categories"] = async (url) => {
-    const p = findProfile(q(url, "account"));
+    const account = q(url, "account");
+    const p = findProfile(account);
     const media = q(url, "type");
     if (!MEDIA.includes(media)) throw new WebError("invalid media type");
-    const rows = await client(p).categories(media);
+    const rows = (await client(p).categories(media)).slice();
+    const special = [];
+    if (media !== "itv" && profileKind(p) !== "m3u") {
+      const own = rows.findIndex((r) => ADDED_LABELS.has(labelKey(r.title)));
+      const mine = own >= 0 ? rows.splice(own, 1)[0] : null;
+      special.push({ id: mine ? mine.id : ADDED, title: "Recently Added", special: "added" });
+    }
+    special.push({ id: WATCHED, title: media === "itv" ? "Recent Channels" : "Watched", special: "history" });
+    const all = rows.findIndex((r) => r.id === "*");
+    rows.splice(all >= 0 ? all + 1 : 0, 0, ...special);
     return { ok: true, categories: rows, count: rows.length };
   };
 
@@ -1392,7 +1480,12 @@
     if (!MEDIA.includes(media)) throw new WebError("invalid media type");
     const category = q(url, "category") || "*";
     const page = Math.max(1, parseInt(q(url, "page") || "1", 10) || 1);
-    const res = await client(p).page(media, category, page);
+    let res;
+    if (category === WATCHED || category === ADDED) {
+      const all = category === WATCHED ? watchedRows(account, media) : await addedRows(account, p, media);
+      const start = (page - 1) * PAGE;
+      res = { rows: all.slice(start, start + PAGE), total: all.length, hasNext: start + PAGE < all.length };
+    } else res = await client(p).page(media, category, page);
     const favs = favoriteKeys(p);
     const items = res.rows.map((row) => publicItem(account, p, media, row, { category, category_title: q(url, "title") }, favs));
     return { ok: true, page, count: items.length, total: res.total || 0, has_next: !!res.hasNext, items };
@@ -1560,8 +1653,9 @@
           // Actor names: English when the actor has one, otherwise as written in the
           // original language (never an Arabic transliteration of a foreign name).
           if (LANG !== "en-US" && out.cast.length) {
-            const en = await tmdbGet(type + "/" + d.id + "/credits", { language: "en-US" });
-            const byId = new Map(((en && en.cast) || []).map((c) => [Number(c.id) || 0, c]));
+            // (credits ride along with the title itself: one path the relay always allows)
+            const en = await tmdbGet(type + "/" + d.id, { language: "en-US", append_to_response: "credits" }).catch(() => null);
+            const byId = new Map(((en && en.credits && en.credits.cast) || []).map((c) => [Number(c.id) || 0, c]));
             out.cast.forEach((person) => {
               const c = byId.get(person.id);
               if (!c) return;
@@ -1753,6 +1847,7 @@
   API["browse/prepare"] = async (url) => {
     const token = q(url, "item");
     const { entry, profile, url: stream, ticket } = await resolve(token);
+    noteWatched(entry);
     const row = entry.item;
     const title = str(row.name || row.title) || "Ultra Stalker stream";
     return {
@@ -1769,6 +1864,7 @@
   };
   API["browse/vlc"] = async (url) => {
     const { entry, url: stream } = await resolve(q(url, "item"));
+    noteWatched(entry);
     const title = str(entry.item.name || entry.item.title) || "Ultra Stalker";
     return { __file: { name: "ultra-stalker.m3u", type: "audio/x-mpegurl", body: "#EXTM3U\n#EXTINF:-1," + title + "\n" + stream + "\n" } };
   };
