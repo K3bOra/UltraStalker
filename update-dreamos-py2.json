@@ -1,14 +1,14 @@
 {
-  "version": "9.3.8",
-  "revision": 704,
-  "name": "Ultra Stalker Final V9.3.8",
-  "deb": "https://github.com/K3bOra/UltraStalker/releases/download/v9.3.8/Ultra_Stalker_DreamOS_Py2.deb",
-  "sha256": "c584ebce5d906879c9f07a2686c335dc714df1cc21c11dcc094433ccd62cd575",
-  "size": 12162056,
-  "notes": "• Comprehensive plugin fixes.",
+  "version": "9.4.0",
+  "revision": 709,
+  "name": "Ultra Stalker Final V9.4.0",
+  "deb": "https://github.com/K3bOra/UltraStalker/releases/download/v9.4.0/Ultra_Stalker_DreamOS_Py2.deb",
+  "sha256": "c6c8eda29964764aaf0531a64050e1ec0dd795b680b6505d152c4100a0119338",
+  "size": 12333816,
+  "notes": "• Comprehensive plugin fixes.\n• Smoother poster and backdrop browsing.\n• Faster repeat searches in Xtream libraries.",
   "notes_i18n": {
-    "en": "• Comprehensive plugin fixes.",
-    "ar": "• إصلاحات شاملة للبلجن"
+    "en": "• Comprehensive plugin fixes.\n• Smoother poster and backdrop browsing.\n• Faster repeat searches in Xtream libraries.",
+    "ar": "• إصلاحات شاملة للبلجن\n• تصفح أكثر سلاسة للبوسترات والخلفيات\n• تسريع عمليات البحث المتكررة في مكتبات Xtream"
   },
   "platform": "dreamos-py2"
 }
