@@ -1,9 +1,13 @@
 {
-  "version": "9.3.8",
+  "version": "9.4.0",
   "notes": [
-    "Comprehensive plugin fixes."
+    "Comprehensive plugin fixes.",
+    "Smoother poster and backdrop browsing.",
+    "Faster repeat searches in Xtream libraries."
   ],
   "notes_ar": [
-    "إصلاحات شاملة للبلجن"
+    "إصلاحات شاملة للبلجن",
+    "تصفح أكثر سلاسة للبوسترات والخلفيات",
+    "تسريع عمليات البحث المتكررة في مكتبات Xtream"
   ]
 }
